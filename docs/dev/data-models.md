@@ -20,9 +20,9 @@ YGO Deck Helperで使用される主要なデータ型とその関係性につ�
 
 ```typescript
 interface DeckInfo {
-  mainDeck: DeckCard[];    // メインデッキ
-  extraDeck: DeckCard[];   // エクストラデッキ
-  sideDeck: DeckCard[];    // サイドデッキ
+  mainDeck: DeckCardRef[];  // メインデッキ
+  extraDeck: DeckCardRef[]; // エクストラデッキ
+  sideDeck: DeckCardRef[];  // サイドデッキ
 }
 ```
 
@@ -31,18 +31,24 @@ interface DeckInfo {
 - エクスポート機能での入力
 - インポート機能での出力
 
-### DeckCard
+### DeckCardRef
 
-**型定義**: [`src/types/deck.ts`](../../src/types/deck.ts)
+**型定義**: [`src/types/card.ts`](../../src/types/card.ts)（`src/types/deck.ts` が再export）
 
-デッキ内のカード情報（カード＋枚数）。
+デッキ内のカード参照（カードID＋イラストID＋言語＋枚数）。カードの詳細情報 (`CardInfo`) は持たず、`cid` / `ciid` からキャッシュ (TempCacheDB) で取得する。`DeckInfo` の各デッキと、deck-edit store の `trashDeck` の要素として使う。
 
 ```typescript
-interface DeckCard {
-  card: CardInfo;    // カード詳細情報
+interface DeckCardRef {
+  cid: string;       // カードID
+  ciid: string;      // 画像識別子 (イラストID)
+  lang: string;      // カード取得時の言語コード
   quantity: number;  // 枚数（1-3）
 }
 ```
+
+**注意 (TASK-642)**:
+- 似た名前の旧型 `DeckCard` (`{ card: CardInfo; quantity: number }`) は `src/types/card.ts` に定義だけが残っており、現行コードでは使われていない。`DeckCardRef` に `card` は無い (アクセスすると型エラー TS2339)。デッキの要素を `{ card, quantity }` と前提したコードを書かないこと
+- デッキ編集画面の `DeckSection` は `cards` を props で受け取らず、`deckStore.displayOrder` から描画する
 
 **枚数制限**:
 - 通常: 1-3枚
@@ -433,13 +439,13 @@ main,灰流うらら,12950,1,12950_1_1_1,2
        │ スクレイピング
        ↓
 ┌─────────────┐
-│  CardInfo   │
+│  CardInfo   │ (カード詳細。cid + ciid で参照)
 └──────┬──────┘
-       │ デッキ構築
+       │ デッキ構築 (cid / ciid / lang / 枚数)
        ↓
-┌─────────────┐     ┌──────────────┐
-│  DeckCard   │────→│  DeckInfo    │
-└─────────────┘     └──────┬───────┘
+┌──────────────┐     ┌──────────────┐
+│ DeckCardRef  │────→│  DeckInfo    │
+└──────────────┘     └──────┬───────┘
                             │
                 ┌───────────┼───────────┐
                 ↓           ↓           ↓
@@ -452,11 +458,11 @@ main,灰流うらら,12950,1,12950_1_1_1,2
 ### 型変換パス
 
 ```
-CardInfo (from API)
+CardInfo (from API: カード詳細。cid + ciid で参照)
     ↓
-DeckCard = CardInfo + quantity
+DeckCardRef = { cid, ciid, lang, quantity } (カード詳細は持たない)
     ↓
-DeckInfo = { main, extra, side }
+DeckInfo = { main, extra, side } (各デッキは DeckCardRef[])
     ↓
 ┌────────────┬────────────┐
 ↓            ↓            ↓

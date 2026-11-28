@@ -319,7 +319,7 @@ async function testCardOperations() {
     t.assert('mainカードのbottom-leftはtrashアイコン（SVG）', specMain && specMain.bottomLeftHasTrashSvg === true);
     t.assert('mainカードのbottom-rightはplusアイコン（SVG）', specMain && specMain.bottomRightHasPlusSvg === true);
     t.assert('trashセクションは枚数バッジを表示しない（show-count=false） [covers:deck-edit-layout.trash-section-show-count-false]', base.trash.badge === null);
-    t.assert('mainセクションの枚数バッジがカード数と一致する [covers:deck-edit-layout.deck-sections-quantity-expansion]', base.main.badge === M);
+    t.assert('mainセクションの枚数バッジがカード数と一致する（cards propなし・store.displayOrder由来） [covers:deck-edit-layout.deck-sections-receive-no-cards]', base.main.badge === M);
 
     // ============================================================
     console.log('\n--- 2. main→side 移動（top-right S ボタン） ---');
