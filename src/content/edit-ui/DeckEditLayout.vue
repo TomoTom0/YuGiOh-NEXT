@@ -31,27 +31,23 @@
         <DeckSection
           title="main"
           section-type="main"
-          :cards="mainDeck"
         />
 
         <div :class="middleDecksClass">
           <DeckSection
             title="extra"
             section-type="extra"
-            :cards="extraDeck"
           />
 
           <DeckSection
             title="side"
             section-type="side"
-            :cards="sideDeck"
           />
         </div>
 
         <DeckSection
           title="trash"
           section-type="trash"
-          :cards="trashDeck"
           :show-count="false"
         />
       </div>
@@ -96,27 +92,23 @@
             <DeckSection
               title="main"
               section-type="main"
-              :cards="mainDeck"
             />
 
             <div :class="middleDecksClass">
               <DeckSection
                 title="extra"
                 section-type="extra"
-                :cards="extraDeck"
               />
 
               <DeckSection
                 title="side"
                 section-type="side"
-                :cards="sideDeck"
               />
             </div>
 
             <DeckSection
               title="trash"
               section-type="trash"
-              :cards="trashDeck"
               :show-count="false"
             />
           </div>
@@ -831,29 +823,6 @@ export default {
       }
     })
 
-    // 初期データ設定は行わない（load で読み込むため）
-    
-    const mainDeck = computed(() => {
-      return deckStore.deckInfo.mainDeck.flatMap(dc =>
-        Array.from({ length: dc.quantity }, () => dc.card)
-      )
-    })
-    const extraDeck = computed(() => {
-      return deckStore.deckInfo.extraDeck.flatMap(dc =>
-        Array.from({ length: dc.quantity }, () => dc.card)
-      )
-    })
-    const sideDeck = computed(() => {
-      return deckStore.deckInfo.sideDeck.flatMap(dc =>
-        Array.from({ length: dc.quantity }, () => dc.card)
-      )
-    })
-    const trashDeck = computed(() => {
-      return deckStore.trashDeck.flatMap(dc =>
-        Array.from({ length: dc.quantity }, () => dc.card)
-      )
-    })
-
     // middle-decksの配置クラス
     const middleDecksClass = computed(() => ({
       'middle-decks': true,
@@ -885,10 +854,6 @@ export default {
       openDeckForPracticeP2,
       saveDeckFromPractice,
       handlePracticeAction,
-      mainDeck,
-      extraDeck,
-      sideDeck,
-      trashDeck,
       middleDecksClass,
       deckAreasStyle,
       handleImportExportClose,

@@ -28,22 +28,27 @@
 #   早期登録で初期化中の窓が広がる。直列化（世代番号・Promise共有）の検討はTASK-496）
 # - toggleLoadDialogのonLoadCallback内のlocalStorageキーはSTORAGE_KEY_LAST_DECK_DNO定数でなく
 #   リテラル 'ygoNext:lastDeckDno'（値は同一のため挙動差なし）
+# - TASK-642 (2026-11-29): deckInfo/trashDeck の要素は DeckCardRef ({cid, ciid, lang, quantity}) で
+#   card を持たない。旧条件の quantity 展開 (deck-sections-quantity-expansion /
+#   trash-section-from-store-trash) は要素が {card, quantity} である前提で成立せず、旧 computed は
+#   card が無いまま quantity 個の undefined を並べるだけだった。DeckSection は cards を読まず
+#   store.displayOrder で描画する。両条件を取り下げ、deck-sections-receive-no-cards に置き換えた
 
 [meta]
 verified = true
-verified_at = "2026-11-22"
+verified_at = "2026-11-29"
 verified_by = "claude"
 test_command = "pnpm exec vitest run"
-source_hash = "f1ef9a1a064dd7b6dd8da653dcd9a92e0c2064d9"
+source_hash = "7123f3efa02283cfb7b8211f4b6d801925b00ad3"
 feature = "deck-edit-layout"
 source_file = "src/content/edit-ui/DeckEditLayout.vue"
-note = "TASK-494/495（既知欠陥2条件の修正）・TASK-496（checkDnoChange並走競合の直列化）は本条件書の将来更新対象"
+note = "TASK-494/495（既知欠陥2条件の修正）・TASK-496（checkDnoChange並走競合の直列化）は本条件書の将来更新対象。2026-11-29はTASK-642（DeckSectionへのcards受け渡しを廃止）に伴う更新の再検証で、全条件を unit test (tests/unit/content/deck-edit-layout.test.ts と tests/unit/components/DeckSection.test.ts) で再実行した。同日の検証は OpenCode worker (GLM-5.4) による実施で、verified_by は規定値の claude を代用している。browser test (tests/browser/) はタグの張り替えのみで当日は実行していない"
 
 # --- A. 表示・レイアウト ---
 
 [[condition]]
 id = "deck-edit-layout.root-container-vshow-until-ready"
-source_lines = "tests/unit/content/deck-edit-layout.test.ts:469"
+source_lines = "tests/unit/content/deck-edit-layout.test.ts:470"
 target_function = "template .deck-edit-container v-show"
 source = "src/content/edit-ui/DeckEditLayout.vue L2 + tm TASK-331/487"
 description = "ルートコンテナはisReady（onMountedの初期化完了フラグ）がtrueになるまでv-showで非表示。DOM自体は存在する"
@@ -52,7 +57,7 @@ expect_return_shape = "false時: .deck-edit-container.ygo-next はDOMに存在�
 
 [[condition]]
 id = "deck-edit-layout.loading-overlay-states"
-source_lines = "tests/unit/content/deck-edit-layout.test.ts:485"
+source_lines = "tests/unit/content/deck-edit-layout.test.ts:486"
 target_function = "template deck-loading-overlay v-if + loading-text"
 source = "src/content/edit-ui/DeckEditLayout.vue L4-L8 + tm TASK-331/487"
 description = "ローディングオーバーレイはisLoadingDeck/isImportingのいずれかtrueで表示し、テキストはisImportingを優先する"
@@ -61,7 +66,7 @@ expect_return_shape = "いずれかtrueで .deck-loading-overlay を表示し、
 
 [[condition]]
 id = "deck-edit-layout.unified-overlay-zindex"
-source_lines = "tests/unit/content/deck-edit-layout.test.ts:514"
+source_lines = "tests/unit/content/deck-edit-layout.test.ts:515"
 target_function = "template unified-overlay v-if + :style"
 source = "src/content/edit-ui/DeckEditLayout.vue L129 + tm TASK-331/487"
 description = "統一オーバーレイはstoreのoverlayVisible/overlayZIndexをそのまま表示に反映する"
@@ -69,26 +74,17 @@ given = "deckStore.overlayVisible=true・overlayZIndex=10000 / overlayVisible=fa
 expect_return_shape = "true時: .unified-overlay が style の zIndex=10000 付きで描画される。false時: 描画されない"
 
 [[condition]]
-id = "deck-edit-layout.deck-sections-quantity-expansion"
-source_lines = "tests/browser/test-card-operations.cjs:322,tests/browser/test-section-shuffle-sort.cjs:277,tests/unit/content/deck-edit-layout.test.ts:531"
-target_function = "mainDeck/extraDeck/sideDeck computed + template DeckSection :cards"
-source = "src/content/edit-ui/DeckEditLayout.vue L820-L834, L31-L49 + tm TASK-331/487"
-description = "main/extra/sideのDeckSectionへ渡すcardsはdeckInfo各セクションのエントリをquantity枚数分に展開したカード単位の配列にする"
-given = "deckStore.deckInfo.mainDeck に {card, quantity:3} の1エントリがある状態（extra/sideも同様）"
-expect_return_shape = "各DeckSectionのcards propに同一cardが3つ並んだ配列が渡る（DeckSection側は数量バッジ等でこの展開結果を観測）"
-
-[[condition]]
-id = "deck-edit-layout.trash-section-from-store-trash"
-source_lines = "tests/unit/content/deck-edit-layout.test.ts:546"
-target_function = "trashDeck computed + template trash DeckSection"
-source = "src/content/edit-ui/DeckEditLayout.vue L831-L835, L51-L56 + tm TASK-331/487"
-description = "trashセクションのカードはdeckInfoでなくdeckStore.trashDeckをquantity展開した配列を参照する"
-given = "deckStore.trashDeck に {card, quantity:2} のエントリがある状態"
-expect_return_shape = "trash DeckSectionのcards propに当該cardが2つ並んだ配列が渡る（main/extra/sideとは異なるstore参照由来）"
+id = "deck-edit-layout.deck-sections-receive-no-cards"
+source_lines = "tests/browser/test-card-operations.cjs:322,tests/browser/test-section-shuffle-sort.cjs:277,tests/unit/components/DeckSection.test.ts:154,tests/unit/content/deck-edit-layout.test.ts:532"
+target_function = "template DeckSection (main/extra/side/trash x デスクトップ/モバイルの8箇所)"
+source = "tm TASK-642 body (2026-11-29 .cardアクセス4件の解消: 未使用のcomputed・:cardsバインド・未使用propの除去。storeの格納形状は現行どおりDeckCardRefで変更していない) + src/content/edit-ui/DeckEditLayout.vue L30-L57, L95-L122"
+description = "DeckSectionへcardsを渡さない。セクションの描画はDeckSectionがstore.displayOrderで行い、Layoutはtitle/sectionType/showCountだけを渡す。deckInfoとtrashDeckの要素はDeckCardRef ({cid, ciid, lang, quantity}) でcardを持たないため、Layout側でquantity展開してカード配列を作る経路は成り立たない"
+given = "deckStore.deckInfo.mainDeck/extraDeck/sideDeck と deckStore.trashDeck に DeckCardRef のエントリがある状態"
+expect_return_shape = "8箇所のDeckSectionいずれにもcardsというprop/attrが渡らず、DeckSectionはcardsをpropとして宣言しない。セクションの枚数バッジはstoreのカード枚数と一致する"
 
 [[condition]]
 id = "deck-edit-layout.trash-section-show-count-false"
-source_lines = "tests/browser/test-card-operations.cjs:321,tests/browser/test-section-shuffle-sort.cjs:283,tests/unit/content/deck-edit-layout.test.ts:560"
+source_lines = "tests/browser/test-card-operations.cjs:321,tests/browser/test-section-shuffle-sort.cjs:283,tests/unit/content/deck-edit-layout.test.ts:554"
 target_function = "template trash DeckSection :show-count"
 source = "src/content/edit-ui/DeckEditLayout.vue L51-L56, L116-L121 + tm TASK-331/487"
 description = "trashセクションは常にshowCount propをfalseで渡す（枚数バッジ非表示。デスクトップ・モバイル両templateで同一）"
@@ -97,7 +93,7 @@ expect_return_shape = "trash DeckSectionのshowCount propはfalse（他セクシ
 
 [[condition]]
 id = "deck-edit-layout.middle-decks-vertical-class"
-source_lines = "tests/unit/content/deck-edit-layout.test.ts:571"
+source_lines = "tests/unit/content/deck-edit-layout.test.ts:565"
 target_function = "middleDecksClass computed"
 source = "src/content/edit-ui/DeckEditLayout.vue L838-L841, L37, L102 + tm TASK-331/487"
 description = "extra/sideを括るmiddle-decksの配置クラスはappSettings.middleDecksLayoutの値でvertical切替する"
@@ -106,7 +102,7 @@ expect_return_shape = "'vertical'時: .middle-decks.vertical-layout クラス。
 
 [[condition]]
 id = "deck-edit-layout.theme-attribute-binding"
-source_lines = "tests/browser/test-settings.cjs:328,tests/unit/content/deck-edit-layout.test.ts:590"
+source_lines = "tests/browser/test-settings.cjs:328,tests/unit/content/deck-edit-layout.test.ts:584"
 target_function = "template :data-ygo-next-theme"
 source = "src/content/edit-ui/DeckEditLayout.vue L2 + tm TASK-331/487"
 description = "ルートコンテナのdata-ygo-next-theme属性はsettingsStore.effectiveThemeに追従する"
@@ -115,7 +111,7 @@ expect_return_shape = ".deck-edit-container のdata-ygo-next-theme属性がeffec
 
 [[condition]]
 id = "deck-edit-layout.import-export-dialog-visibility-and-tab"
-source_lines = "tests/browser/test-import-export.cjs:340,tests/unit/content/deck-edit-layout.test.ts:604"
+source_lines = "tests/browser/test-import-export.cjs:340,tests/unit/content/deck-edit-layout.test.ts:598"
 target_function = "template ImportExportDialog props"
 source = "src/content/edit-ui/DeckEditLayout.vue L132-L143 + tm TASK-331/487"
 description = "ImportExportDialogの表示はshowImportDialog/showExportDialogの論理和で、初期タブはexport優先で決まる"
@@ -124,7 +120,7 @@ expect_return_shape = "isVisibleはshowImportDialog||showExportDialog。initialT
 
 [[condition]]
 id = "deck-edit-layout.settings-dialog-visibility"
-source_lines = "tests/browser/test-settings.cjs:229,tests/browser/test-settings.cjs:279,tests/unit/content/deck-edit-layout.test.ts:628"
+source_lines = "tests/browser/test-settings.cjs:229,tests/browser/test-settings.cjs:279,tests/unit/content/deck-edit-layout.test.ts:622"
 target_function = "template SettingsDialog props + @close"
 source = "src/content/edit-ui/DeckEditLayout.vue L145-L148 + tm TASK-331/487"
 description = "SettingsDialogの表示はshowSettingsDialogで制御され、close emitで当該フラグをfalseにする"
@@ -133,7 +129,7 @@ expect_return_shape = "true時 isVisible=true。close emitで deckStore.showSett
 
 [[condition]]
 id = "deck-edit-layout.load-dialog-visibility"
-source_lines = "tests/unit/content/deck-edit-layout.test.ts:643"
+source_lines = "tests/unit/content/deck-edit-layout.test.ts:637"
 target_function = "template LoadDialog props + @close"
 source = "src/content/edit-ui/DeckEditLayout.vue L150-L154 + tm TASK-331/487"
 description = "LoadDialogの表示はshowLoadDialogで制御され、close emitで当該フラグをfalseにする（deck-loadedはhandleDeckLoadedへ接続）"
@@ -142,7 +138,7 @@ expect_return_shape = "true時 isVisible=true。close emitで deckStore.showLoad
 
 [[condition]]
 id = "deck-edit-layout.delete-confirm-dialog-content"
-source_lines = "tests/unit/content/deck-edit-layout.test.ts:658"
+source_lines = "tests/unit/content/deck-edit-layout.test.ts:652"
 target_function = "template delete-confirm-dialog + getDeckName フォールバック"
 source = "src/content/edit-ui/DeckEditLayout.vue L157-L171 + tm TASK-331/487"
 description = "削除確認ダイアログはshowDeleteConfirmで表示し、本文のデッキ名はgetDeckName()が空時に'(名称未設定)'へフォールバックする"
@@ -151,7 +147,7 @@ expect_return_shape = ".dialog-overlay と .delete-confirm-dialog が表示さ�
 
 [[condition]]
 id = "deck-edit-layout.practice-mode-template-switch"
-source_lines = "tests/browser/test-practice-mode.cjs:41,tests/unit/content/deck-edit-layout.test.ts:683"
+source_lines = "tests/browser/test-practice-mode.cjs:41,tests/unit/content/deck-edit-layout.test.ts:677"
 target_function = "template practiceMode分岐（Transition mode-switch）"
 source = "src/content/edit-ui/DeckEditLayout.vue L18-L58, L79-L123 + tm TASK-331/487"
 description = "practiceModeでデスクトップの.main-contentとRightAreaのdeck-tabスロット両方が、通常のデッキ編集表示とpractice表示（PracticeField）を切替する"
@@ -162,7 +158,7 @@ expect_return_shape = "true時: .deck-areas.practice-field-container（PracticeF
 
 [[condition]]
 id = "deck-edit-layout.mounted-registers-listeners-before-async-init"
-source_lines = "tests/browser/test-card-operations.cjs:299,tests/unit/content/deck-edit-layout.test.ts:727"
+source_lines = "tests/browser/test-card-operations.cjs:299,tests/unit/content/deck-edit-layout.test.ts:721"
 target_function = "onMounted（リスナー登録）"
 source = "src/content/edit-ui/DeckEditLayout.vue L709-L715 + tm TASK-331/487 + tm TASK-462"
 description = "TASK-462: hashchange/resize/keydownの3リスナーはonMounted冒頭（lastDno復元直後・await initializeOnPageLoadの前）に登録され、初期化完了前からショートカット等が有効になる"
@@ -171,7 +167,7 @@ expect_return_shape = "await完了前でも3種ハンドラが発火する: keyd
 
 [[condition]]
 id = "deck-edit-layout.mounted-sets-ready-after-deck-list-fetch"
-source_lines = "tests/unit/content/deck-edit-layout.test.ts:749"
+source_lines = "tests/unit/content/deck-edit-layout.test.ts:743"
 target_function = "onMounted（isReady）"
 source = "src/content/edit-ui/DeckEditLayout.vue L717-L724 + tm TASK-331/487"
 description = "isReadyはawait initializeOnPageLoadとawait fetchDeckListの両方が完了した後にtrueになる（観測点はLayout側のawait完了とisReady。fetchDeckListの呼び出し回数・完了順はstore内の非await IIFEにより不安定なため観測しない）"
@@ -180,7 +176,7 @@ expect_return_shape = "両方解決前はisReady=false（.deck-edit-container非
 
 [[condition]]
 id = "deck-edit-layout.mounted-removes-module-loading-overlay"
-source_lines = "tests/unit/content/deck-edit-layout.test.ts:768"
+source_lines = "tests/unit/content/deck-edit-layout.test.ts:762"
 target_function = "onMounted（module loading overlay除去）"
 source = "src/content/edit-ui/DeckEditLayout.vue L726-L737 + tm TASK-331/487"
 description = "isReady後nextTickを待って、モジュールローディングオーバーレイをフェードアウトさせてから削除する"
@@ -189,7 +185,7 @@ expect_return_shape = "nextTick後にopacity='0'・transition='opacity 150ms eas
 
 [[condition]]
 id = "deck-edit-layout.mounted-overrides-ygo-change-language"
-source_lines = "tests/unit/content/deck-edit-layout.test.ts:789"
+source_lines = "tests/unit/content/deck-edit-layout.test.ts:783"
 target_function = "onMounted（ygoChangeLanguage override）"
 source = "src/content/edit-ui/DeckEditLayout.vue L739-L754 + tm TASK-331/487"
 description = "mount完了時にwindow.ygoChangeLanguageを、元関数を包み未保存変更確認を挟むwrapperへ差し替える"
@@ -198,7 +194,7 @@ expect_return_shape = "window.ygoChangeLanguageが元関数と異なるwrapper�
 
 [[condition]]
 id = "deck-edit-layout.ygo-change-language-unsaved-shows-dialog"
-source_lines = "tests/unit/content/deck-edit-layout.test.ts:809"
+source_lines = "tests/unit/content/deck-edit-layout.test.ts:803"
 target_function = "onMounted ygoChangeLanguage override（hasUnsavedChanges=true）"
 source = "src/content/edit-ui/DeckEditLayout.vue L747-L750 + tm TASK-331/487"
 description = "未保存変更がある状態での言語変更は、即座に再読み込みせず未保存ダイアログでの確認に差し替える"
@@ -207,7 +203,7 @@ expect_return_shape = "unsavedChangesMessage='言語を変更するとページ�
 
 [[condition]]
 id = "deck-edit-layout.ygo-change-language-no-unsaved-executes-directly"
-source_lines = "tests/unit/content/deck-edit-layout.test.ts:835"
+source_lines = "tests/unit/content/deck-edit-layout.test.ts:829"
 target_function = "onMounted ygoChangeLanguage override（hasUnsavedChanges=false）"
 source = "src/content/edit-ui/DeckEditLayout.vue L751-L753 + tm TASK-331/487"
 description = "未保存変更がない状態での言語変更は確認なしで元関数を直接実行する"
@@ -216,7 +212,7 @@ expect_return_shape = "元の言語変更関数が'en'引数で即座に呼ば�
 
 [[condition]]
 id = "deck-edit-layout.change-favicon-when-enabled"
-source_lines = "tests/unit/content/deck-edit-layout.test.ts:855"
+source_lines = "tests/unit/content/deck-edit-layout.test.ts:849"
 target_function = "onMounted（changeFavicon呼び出し）+ changeFavicon"
 source = "src/content/edit-ui/DeckEditLayout.vue L756-L759, L781-L805 + tm TASK-331/487"
 description = "ux.changeFavicon=trueの場合のみファビコンを拡張機能アイコン（16/48/128px）へ差し替える"
@@ -225,7 +221,7 @@ expect_return_shape = "既存のicon linkが全て削除され、chrome.runtime.
 
 [[condition]]
 id = "deck-edit-layout.change-favicon-disabled-noop"
-source_lines = "tests/unit/content/deck-edit-layout.test.ts:883"
+source_lines = "tests/unit/content/deck-edit-layout.test.ts:877"
 target_function = "onMounted（changeFavicon呼び出し条件）"
 source = "src/content/edit-ui/DeckEditLayout.vue L756-L759 + tm TASK-331/487"
 description = "ux.changeFavicon=falseの場合はファビコン変更を行わない"
@@ -234,7 +230,7 @@ expect_return_shape = "changeFaviconは呼ばれず、既存のicon linkはそ�
 
 [[condition]]
 id = "deck-edit-layout.change-favicon-catch-logs-error"
-source_lines = "tests/unit/content/deck-edit-layout.test.ts:901"
+source_lines = "tests/unit/content/deck-edit-layout.test.ts:895"
 target_function = "changeFavicon catch"
 source = "src/content/edit-ui/DeckEditLayout.vue L802-L804 + tm TASK-331/487"
 description = "ファビコン差し替え中の例外はlogして外へ伝播させない"
@@ -243,7 +239,7 @@ expect_return_shape = "console.error('Failed to change favicon:', error) が出�
 
 [[condition]]
 id = "deck-edit-layout.thumbnails-generated-when-deck-list-exists"
-source_lines = "tests/unit/content/deck-edit-layout.test.ts:921"
+source_lines = "tests/unit/content/deck-edit-layout.test.ts:915"
 target_function = "onMounted（generateThumbnailsInBackground呼び出し）"
 source = "src/content/edit-ui/DeckEditLayout.vue L761-L775 + tm TASK-331/487"
 description = "ページロード時にdeckListが存在する場合のみ、先頭24デッキのサムネイルをバックグラウンド生成する"
@@ -252,7 +248,7 @@ expect_return_shape = "generateThumbnailsInBackground(0, 24, deckStore.deckList,
 
 [[condition]]
 id = "deck-edit-layout.thumbnails-skipped-when-no-deck-list"
-source_lines = "tests/unit/content/deck-edit-layout.test.ts:938"
+source_lines = "tests/unit/content/deck-edit-layout.test.ts:932"
 target_function = "onMounted（generateThumbnailsInBackground呼び出し条件）"
 source = "src/content/edit-ui/DeckEditLayout.vue L764-L775 + tm TASK-331/487"
 description = "deckListが空の場合はサムネイル背景生成を行わない"
@@ -261,7 +257,7 @@ expect_return_shape = "generateThumbnailsInBackground は呼ばれない"
 
 [[condition]]
 id = "deck-edit-layout.unmounted-removes-all-listeners"
-source_lines = "tests/unit/content/deck-edit-layout.test.ts:947"
+source_lines = "tests/unit/content/deck-edit-layout.test.ts:941"
 target_function = "onUnmounted"
 source = "src/content/edit-ui/DeckEditLayout.vue L807-L815 + tm TASK-331/487"
 description = "unmount時にhashchange/resize/keydownの全リスナーを同参照で削除し、pendingLanguageChangeを破棄する"
@@ -270,7 +266,7 @@ expect_return_shape = "unmount後の発火ではcheckDnoChange/handleResize/hand
 
 [[condition]]
 id = "deck-edit-layout.unmounted-restores-ygo-change-language"
-source_lines = "tests/unit/content/deck-edit-layout.test.ts:968"
+source_lines = "tests/unit/content/deck-edit-layout.test.ts:962"
 target_function = "onUnmounted（ygoChangeLanguage復元）"
 source = "src/content/edit-ui/DeckEditLayout.vue onMounted/onUnmounted + tm TASK-495"
 description = "TASK-495: onUnmountedはwindow.ygoChangeLanguageをmount前の元関数へ復元する（override残留なし）"
@@ -281,7 +277,7 @@ expect_return_shape = "window.ygoChangeLanguageはmount前に設定していた�
 
 [[condition]]
 id = "deck-edit-layout.shortcut-ignored-in-global-search-mode"
-source_lines = "tests/browser/test-keyboard-shortcuts.cjs:256,tests/unit/content/deck-edit-layout.test.ts:994"
+source_lines = "tests/browser/test-keyboard-shortcuts.cjs:256,tests/unit/content/deck-edit-layout.test.ts:988"
 target_function = "handleGlobalKeydown"
 source = "src/content/edit-ui/DeckEditLayout.vue L629-L631 + tm TASK-331/487"
 description = "グローバル検索モード中のkeydownは最優先で無視する（入力欄側で処理されるため）"
@@ -290,7 +286,7 @@ expect_return_shape = "即returnし deckStore.undo/redo・isGlobalSearchMode設�
 
 [[condition]]
 id = "deck-edit-layout.shortcut-ignored-while-input-focused"
-source_lines = "tests/browser/test-keyboard-shortcuts.cjs:204,tests/browser/test-keyboard-shortcuts.cjs:276,tests/unit/content/deck-edit-layout.test.ts:1009"
+source_lines = "tests/browser/test-keyboard-shortcuts.cjs:204,tests/browser/test-keyboard-shortcuts.cjs:276,tests/unit/content/deck-edit-layout.test.ts:1003"
 target_function = "handleGlobalKeydown"
 source = "src/content/edit-ui/DeckEditLayout.vue L632-L640 + tm TASK-331/487"
 description = "INPUT/TEXTAREA要素またはcontentEditable='true'要素にフォーカスがある間のkeydownはショートカット判定をスキップする"
@@ -299,7 +295,7 @@ expect_return_shape = "いずれの状態でもreturnし deckStore.undo は呼�
 
 [[condition]]
 id = "deck-edit-layout.shortcut-global-search-activates-mode"
-source_lines = "tests/browser/test-keyboard-shortcuts.cjs:219,tests/browser/test-keyboard-shortcuts.cjs:236,tests/unit/content/deck-edit-layout.test.ts:1041"
+source_lines = "tests/browser/test-keyboard-shortcuts.cjs:219,tests/browser/test-keyboard-shortcuts.cjs:236,tests/unit/content/deck-edit-layout.test.ts:1035"
 target_function = "handleGlobalKeydown globalSearch分岐"
 source = "src/content/edit-ui/DeckEditLayout.vue L642-L652 + tm TASK-331/487"
 description = "初期化完了後（isReady=true）にglobalSearchショートカット（既定'/'）でグローバル検索モードを有効化し、ブラウザ既定動作を抑止する（isReady=falseの初期化中は無視）"
@@ -308,7 +304,7 @@ expect_return_shape = "isReady=trueのためglobalSearch分岐に入り、event.
 
 [[condition]]
 id = "deck-edit-layout.shortcut-global-search-ignored-before-ready"
-source_lines = "tests/unit/content/deck-edit-layout.test.ts:1055"
+source_lines = "tests/unit/content/deck-edit-layout.test.ts:1049"
 target_function = "handleGlobalKeydown globalSearch分岐"
 source = "src/content/edit-ui/DeckEditLayout.vue L642-L652 + tm TASK-462/331"
 description = "初期化完了前（isReady=false）のglobalSearchショートカットは無視する（検索inputが非表示のためEscapeで解除できずモードが残留するため。undo/redoは初期化中も有効を維持）"
@@ -317,7 +313,7 @@ expect_return_shape = "globalSearch分岐を通らず searchStore.isGlobalSearch
 
 [[condition]]
 id = "deck-edit-layout.shortcut-undo-executes-undo"
-source_lines = "tests/browser/test-card-operations.cjs:344,tests/browser/test-drag-drop.cjs:383,tests/browser/test-keyboard-shortcuts.cjs:174,tests/browser/test-section-shuffle-sort.cjs:310,tests/unit/content/deck-edit-layout.test.ts:1076"
+source_lines = "tests/browser/test-card-operations.cjs:344,tests/browser/test-drag-drop.cjs:383,tests/browser/test-keyboard-shortcuts.cjs:174,tests/browser/test-section-shuffle-sort.cjs:310,tests/unit/content/deck-edit-layout.test.ts:1070"
 target_function = "handleGlobalKeydown undo分岐"
 source = "src/content/edit-ui/DeckEditLayout.vue L653-L657 + tm TASK-331/487"
 description = "undoショートカット（既定Ctrl+Z）でdeckStore.undo()を実行する"
@@ -326,7 +322,7 @@ expect_return_shape = "event.preventDefaultが呼ばれ deckStore.undo() が実�
 
 [[condition]]
 id = "deck-edit-layout.shortcut-redo-executes-redo"
-source_lines = "tests/browser/test-keyboard-shortcuts.cjs:181,tests/unit/content/deck-edit-layout.test.ts:1089"
+source_lines = "tests/browser/test-keyboard-shortcuts.cjs:181,tests/unit/content/deck-edit-layout.test.ts:1083"
 target_function = "handleGlobalKeydown redo分岐"
 source = "src/content/edit-ui/DeckEditLayout.vue L660-L664 + tm TASK-331/487"
 description = "redoショートカット（既定Ctrl+Y）でdeckStore.redo()を実行する"
@@ -335,7 +331,7 @@ expect_return_shape = "event.preventDefaultが呼ばれ deckStore.redo() が実�
 
 [[condition]]
 id = "deck-edit-layout.shortcut-first-match-wins"
-source_lines = "tests/unit/content/deck-edit-layout.test.ts:1102"
+source_lines = "tests/unit/content/deck-edit-layout.test.ts:1096"
 target_function = "handleGlobalKeydown 判定順"
 source = "src/content/edit-ui/DeckEditLayout.vue L645-L664 + tm TASK-331/487"
 description = "ショートカット判定はglobalSearch→undo→redoの順で、各分岐はreturnで排他されるため複数定義に一致しても先頭の1つのみ実行する"
@@ -344,7 +340,7 @@ expect_return_shape = "globalSearchのみ実行され（isGlobalSearchMode=true�
 
 [[condition]]
 id = "deck-edit-layout.matches-shortcut-null-returns-false"
-source_lines = "tests/unit/content/deck-edit-layout.test.ts:1118"
+source_lines = "tests/unit/content/deck-edit-layout.test.ts:1112"
 target_function = "matchesShortcut"
 source = "src/content/edit-ui/DeckEditLayout.vue L604-L606 + tm TASK-331/487"
 description = "ショートカット定義がnull/undefinedの場合はマッチしない（keyboardShortcutsの項目が未設定でもエラーにならない）"
@@ -353,7 +349,7 @@ expect_return_shape = "matchesShortcut(null)はfalseを返すためundoは実行
 
 [[condition]]
 id = "deck-edit-layout.matches-shortcut-exact-modifiers"
-source_lines = "tests/unit/content/deck-edit-layout.test.ts:1130"
+source_lines = "tests/unit/content/deck-edit-layout.test.ts:1124"
 target_function = "matchesShortcut"
 source = "src/content/edit-ui/DeckEditLayout.vue L607-L612 + tm TASK-331/487"
 description = "マッチ判定はkey（大文字小文字無視）とctrl/shift/alt修飾キーの全一致が必要（部分一致ではマッチしない）"
@@ -362,7 +358,7 @@ expect_return_shape = "修飾キーまで完全一致するCtrl+Zのみundoを�
 
 [[condition]]
 id = "deck-edit-layout.matches-any-shortcut-handles-object-form"
-source_lines = "tests/unit/content/deck-edit-layout.test.ts:1147"
+source_lines = "tests/unit/content/deck-edit-layout.test.ts:1141"
 target_function = "matchesAnyShortcut"
 source = "src/content/edit-ui/DeckEditLayout.vue L616-L625 + tm TASK-331/487"
 description = "ショートカット群が配列でなくオブジェクト形式（Pinia reactive変換等）でもObject.valuesで配列化して判定する"
@@ -371,7 +367,7 @@ expect_return_shape = "配列形式と同じくundoが実行される"
 
 [[condition]]
 id = "deck-edit-layout.matches-any-shortcut-empty-returns-false"
-source_lines = "tests/unit/content/deck-edit-layout.test.ts:1159"
+source_lines = "tests/unit/content/deck-edit-layout.test.ts:1153"
 target_function = "matchesAnyShortcut"
 source = "src/content/edit-ui/DeckEditLayout.vue L617, L623 + tm TASK-331/487"
 description = "ショートカット群がnull/undefinedまたは空配列の場合はマッチしない"
@@ -382,7 +378,7 @@ expect_return_shape = "length===0でfalseを返すためundoは実行されな�
 
 [[condition]]
 id = "deck-edit-layout.unsaved-never-warning-skipped"
-source_lines = "tests/unit/content/deck-edit-layout.test.ts:1176"
+source_lines = "tests/unit/content/deck-edit-layout.test.ts:1170"
 target_function = "checkUnsavedChanges"
 source = "src/content/edit-ui/DeckEditLayout.vue L434-L441 + tm TASK-331/487"
 description = "unsavedWarning='never'の場合は未保存変更の有無にかかわらず警告せずactionを即実行する"
@@ -391,7 +387,7 @@ expect_return_shape = "actionがawait実行され、未保存ダイアログ表�
 
 [[condition]]
 id = "deck-edit-layout.unsaved-no-changes-executes-action"
-source_lines = "tests/unit/content/deck-edit-layout.test.ts:1189"
+source_lines = "tests/unit/content/deck-edit-layout.test.ts:1183"
 target_function = "checkUnsavedChanges"
 source = "src/content/edit-ui/DeckEditLayout.vue L443-L447 + tm TASK-331/487"
 description = "未保存変更がない場合は警告設定によらずactionを即実行する"
@@ -400,7 +396,7 @@ expect_return_shape = "actionがawait実行され、ダイアログは表示さ�
 
 [[condition]]
 id = "deck-edit-layout.unsaved-sorting-only-skips-warning"
-source_lines = "tests/unit/content/deck-edit-layout.test.ts:1202"
+source_lines = "tests/unit/content/deck-edit-layout.test.ts:1196"
 target_function = "checkUnsavedChanges"
 source = "src/content/edit-ui/DeckEditLayout.vue L449-L455 + tm TASK-331/487"
 description = "unsavedWarning='without-sorting-only'では、変更がソート順のみの場合は警告せずactionを実行する"
@@ -409,7 +405,7 @@ expect_return_shape = "actionがawait実行され、ダイアログは表示さ�
 
 [[condition]]
 id = "deck-edit-layout.unsaved-changes-shows-dialog"
-source_lines = "tests/browser/test-import-export.cjs:624,tests/browser/test-unsaved-changes.cjs:88,tests/browser/test-unsaved-changes.cjs:94,tests/unit/content/deck-edit-layout.test.ts:1216"
+source_lines = "tests/browser/test-import-export.cjs:624,tests/browser/test-unsaved-changes.cjs:88,tests/browser/test-unsaved-changes.cjs:94,tests/unit/content/deck-edit-layout.test.ts:1210"
 target_function = "checkUnsavedChanges"
 source = "src/content/edit-ui/DeckEditLayout.vue L457-L461 + tm TASK-331/487"
 description = "警告対象の未保存変更がある場合はactionを実行せず、確認ダイアログ表示とpendingAction待機に切り替える"
@@ -418,7 +414,7 @@ expect_return_shape = "unsavedChangesMessage='デッキに変更があります�
 
 [[condition]]
 id = "deck-edit-layout.unsaved-button-interrupt-closes"
-source_lines = "tests/browser/test-unsaved-changes.cjs:99,tests/unit/content/deck-edit-layout.test.ts:1228"
+source_lines = "tests/browser/test-unsaved-changes.cjs:99,tests/unit/content/deck-edit-layout.test.ts:1222"
 target_function = "unsavedChangesButtons「処理を中断」onClick"
 source = "src/content/edit-ui/DeckEditLayout.vue L360-L368 + tm TASK-331/487"
 description = "「処理を中断」でダイアログを閉じ、pendingActionを破棄する（保存も後続actionも行わない）"
@@ -427,7 +423,7 @@ expect_return_shape = "deckStore.showUnsavedChangesDialog=false・pendingAction=
 
 [[condition]]
 id = "deck-edit-layout.unsaved-button-save-continue-runs-action"
-source_lines = "tests/browser/test-unsaved-changes.cjs:121,tests/browser/test-unsaved-changes.cjs:124,tests/unit/content/deck-edit-layout.test.ts:1249"
+source_lines = "tests/browser/test-unsaved-changes.cjs:121,tests/browser/test-unsaved-changes.cjs:124,tests/unit/content/deck-edit-layout.test.ts:1243"
 target_function = "unsavedChangesButtons「保存して続ける」onClick"
 source = "src/content/edit-ui/DeckEditLayout.vue L374-L389 + tm TASK-331/487"
 description = "「保存して続ける」は保存成功時にトースト表示し、後続actionを実行した後にダイアログを閉じる"
@@ -436,7 +432,7 @@ expect_return_shape = "saveDeckがdeckInfo.dnoで呼ばれ、toast('保存しま
 
 [[condition]]
 id = "deck-edit-layout.unsaved-button-save-failure-skips-continue"
-source_lines = "tests/unit/content/deck-edit-layout.test.ts:1266"
+source_lines = "tests/unit/content/deck-edit-layout.test.ts:1260"
 target_function = "unsavedChangesButtons「保存して続ける」onClick"
 source = "src/content/edit-ui/DeckEditLayout.vue L377-L389 + tm TASK-331/487"
 description = "保存がsuccess=falseで失敗した場合は後続actionもトーストも行わず、ダイアログのみ閉じる"
@@ -445,7 +441,7 @@ expect_return_shape = "トースト表示なし・pendingAction未実行のま�
 
 [[condition]]
 id = "deck-edit-layout.unsaved-button-save-throw-caught"
-source_lines = "tests/unit/content/deck-edit-layout.test.ts:1281"
+source_lines = "tests/unit/content/deck-edit-layout.test.ts:1275"
 target_function = "unsavedChangesButtons「保存して続ける」onClick catch"
 source = "src/content/edit-ui/DeckEditLayout.vue L383-L389 + tm TASK-331/487"
 description = "保存がrejectした場合は例外を捕捉してlogし、ダイアログを閉じる（unhandled rejectionにしない）"
@@ -454,7 +450,7 @@ expect_return_shape = "console.error('Save error:', error) が出力され例外
 
 [[condition]]
 id = "deck-edit-layout.unsaved-button-continue-without-saving"
-source_lines = "tests/browser/test-import-export.cjs:624,tests/unit/content/deck-edit-layout.test.ts:1297"
+source_lines = "tests/browser/test-import-export.cjs:624,tests/unit/content/deck-edit-layout.test.ts:1291"
 target_function = "unsavedChangesButtons「保存せず続ける」onClick"
 source = "src/content/edit-ui/DeckEditLayout.vue L391-L401 + tm TASK-331/487"
 description = "「保存せず続ける」は保存せずにダイアログを閉じてから後続actionを実行する"
@@ -463,7 +459,7 @@ expect_return_shape = "showUnsavedChangesDialog=false が先に設定され、pe
 
 [[condition]]
 id = "deck-edit-layout.unsaved-button-continue-without-saving-handles-reject"
-source_lines = "tests/unit/content/deck-edit-layout.test.ts:1316"
+source_lines = "tests/unit/content/deck-edit-layout.test.ts:1310"
 target_function = "unsavedChangesButtons「保存せず続ける」onClick（エラー処理）"
 source = "src/content/edit-ui/DeckEditLayout.vue unsavedChangesButtons + tm TASK-494"
 description = "TASK-494: 当該onClickはtry/catch/finallyで囲まれ、pendingActionがrejectしてもunhandled rejectionにならずconsole.errorで記録し、ダイアログを閉じpendingActionをクリアする"
@@ -472,7 +468,7 @@ expect_return_shape = "rejectionはonClick外へ伝播せずconsole.error('Conti
 
 [[condition]]
 id = "deck-edit-layout.unsaved-cancel-clears-pending"
-source_lines = "tests/unit/content/deck-edit-layout.test.ts:1335"
+source_lines = "tests/unit/content/deck-edit-layout.test.ts:1329"
 target_function = "cancelUnsavedChanges"
 source = "src/content/edit-ui/DeckEditLayout.vue L429-L432 + tm TASK-331/487"
 description = "ConfirmDialogのcancel（overlayクリック・ESC等）でもダイアログを閉じpendingActionを破棄する"
@@ -481,7 +477,7 @@ expect_return_shape = "deckStore.showUnsavedChangesDialog=false・pendingAction=
 
 [[condition]]
 id = "deck-edit-layout.unsaved-save-keeps-dialog-open-during-action"
-source_lines = "tests/unit/content/deck-edit-layout.test.ts:1360"
+source_lines = "tests/unit/content/deck-edit-layout.test.ts:1354"
 target_function = "unsavedChangesButtons「保存して続ける」onClick（ダイアログ保持）"
 source = "src/content/edit-ui/DeckEditLayout.vue L372-L389 + tm TASK-331/487"
 description = "「保存して続ける」は保存〜後続actionの完了までダイアログを開いたままにし、処理中であることをConfirmDialog側のローディング表示で示す（閉じるのはfinallyのみ）"
@@ -492,7 +488,7 @@ expect_return_shape = "処理未解決の間 deckStore.showUnsavedChangesDialog=
 
 [[condition]]
 id = "deck-edit-layout.regulation-fix-message-empty-without-fallback"
-source_lines = "tests/unit/content/deck-edit-layout.test.ts:1401"
+source_lines = "tests/unit/content/deck-edit-layout.test.ts:1395"
 target_function = "regulationFixMessage computed"
 source = "src/content/edit-ui/DeckEditLayout.vue L406-L411 + tm TASK-331/487"
 description = "レギュレーションタグが無い、または直近版フォールバックが発生していない場合はメッセージを空にする"
@@ -501,7 +497,7 @@ expect_return = "''（空文字列）"
 
 [[condition]]
 id = "deck-edit-layout.regulation-fix-message-content"
-source_lines = "tests/unit/content/deck-edit-layout.test.ts:1421"
+source_lines = "tests/unit/content/deck-edit-layout.test.ts:1415"
 target_function = "regulationFixMessage computed"
 source = "src/content/edit-ui/DeckEditLayout.vue L408-L410 + tm TASK-331/487"
 description = "フォールバック発生時のメッセージは要求YYMMと適用YYMMを埋め込み、モードに応じてOCG/GENESYSのラベルを選ぶ"
@@ -510,7 +506,7 @@ expect_return_shape = "ocg: 「指定 OCG-2604 は存在しません。直近版
 
 [[condition]]
 id = "deck-edit-layout.regulation-fix-button-keep"
-source_lines = "tests/unit/content/deck-edit-layout.test.ts:1447"
+source_lines = "tests/unit/content/deck-edit-layout.test.ts:1441"
 target_function = "regulationFixButtons「このまま使う」onClick"
 source = "src/content/edit-ui/DeckEditLayout.vue L412-L419 + tm TASK-331/487"
 description = "「このまま使う」でフォールバック先の直近版タグのまま使い続ける（修正提案を無視）"
@@ -519,7 +515,7 @@ expect_return_shape = "deckStore.ignoreRegulationFix() が呼ばれる（戻り�
 
 [[condition]]
 id = "deck-edit-layout.regulation-fix-button-fix-tag"
-source_lines = "tests/unit/content/deck-edit-layout.test.ts:1463"
+source_lines = "tests/unit/content/deck-edit-layout.test.ts:1457"
 target_function = "regulationFixButtons「タグを修正」onClick"
 source = "src/content/edit-ui/DeckEditLayout.vue L420-L427 + tm TASK-331/487"
 description = "「タグを修正」でデッキのレギュレーションタグを直近版へ修正する"
@@ -530,7 +526,7 @@ expect_return_shape = "deckStore.confirmRegulationFix() が呼ばれる"
 
 [[condition]]
 id = "deck-edit-layout.import-sets-importing-flag"
-source_lines = "tests/unit/content/deck-edit-layout.test.ts:1490"
+source_lines = "tests/unit/content/deck-edit-layout.test.ts:1484"
 target_function = "handleImported"
 source = "src/content/edit-ui/DeckEditLayout.vue L473-L477, L558-L560 + tm TASK-331/487"
 description = "インポート中はisImporting=trueを立て、ロード系処理をブロックする。正常・例外の両経路でfinallyにより必ずfalseへ戻す"
@@ -539,7 +535,7 @@ expect_return_shape = "実行中 deckStore.isImporting=true、完了後は必ず
 
 [[condition]]
 id = "deck-edit-layout.import-mode-new-creates-deck"
-source_lines = "tests/unit/content/deck-edit-layout.test.ts:1516"
+source_lines = "tests/unit/content/deck-edit-layout.test.ts:1510"
 target_function = "handleImported importMode='new'"
 source = "src/content/edit-ui/DeckEditLayout.vue L479-L480 + tm TASK-331/487"
 description = "newモードは新規デッキ作成（createNewDeck）をしてからインポートカードを追加する（既存セクションのクリアは行わない）"
@@ -548,7 +544,7 @@ expect_return_shape = "await deckStore.createNewDeck() が呼ばれる。deckInf
 
 [[condition]]
 id = "deck-edit-layout.import-mode-replace-clears-sections"
-source_lines = "tests/browser/test-import-export.cjs:604,tests/unit/content/deck-edit-layout.test.ts:1536"
+source_lines = "tests/browser/test-import-export.cjs:604,tests/unit/content/deck-edit-layout.test.ts:1530"
 target_function = "handleImported importMode='replace'"
 source = "src/content/edit-ui/DeckEditLayout.vue L481-L486 + tm TASK-331/487"
 description = "replaceモードはmain/extra/sideの3セクションを空にして表示順序を初期化してから追加する（createNewDeckは呼ばない）"
@@ -557,7 +553,7 @@ expect_return_shape = "3セクションが[]にクリアされ deckStore.initial
 
 [[condition]]
 id = "deck-edit-layout.import-mode-add-keeps-deck"
-source_lines = "tests/unit/content/deck-edit-layout.test.ts:1556"
+source_lines = "tests/unit/content/deck-edit-layout.test.ts:1550"
 target_function = "handleImported importMode='add'"
 source = "src/content/edit-ui/DeckEditLayout.vue L479-L486 + tm TASK-331/487"
 description = "addモードはデッキ作成もクリアもせず、既存デッキへそのまま追記する"
@@ -566,7 +562,7 @@ expect_return_shape = "createNewDeck・セクションクリア・initializeDisp
 
 [[condition]]
 id = "deck-edit-layout.import-resolve-uses-cached-card"
-source_lines = "tests/unit/content/deck-edit-layout.test.ts:1576"
+source_lines = "tests/unit/content/deck-edit-layout.test.ts:1570"
 target_function = "handleImported resolveCard（キャッシュヒット）"
 source = "src/content/edit-ui/DeckEditLayout.vue L497-L505 + tm TASK-331/487"
 description = "unified DBにインポート仮データでない実カードがキャッシュ済みの場合はAPIへ問い合わせずキャッシュ値を使う"
@@ -575,7 +571,7 @@ expect_return_shape = "searchCardByIdは呼ばれず、キャッシュ値がそ�
 
 [[condition]]
 id = "deck-edit-layout.import-resolve-fetches-and-merges-images"
-source_lines = "tests/unit/content/deck-edit-layout.test.ts:1593"
+source_lines = "tests/unit/content/deck-edit-layout.test.ts:1587"
 target_function = "handleImported resolveCard（fetch+マージ）"
 source = "src/content/edit-ui/DeckEditLayout.vue L506-L515 + tm TASK-331/487"
 description = "キャッシュが無い・仮データの場合はAPIで実データを取得し、キャッシュ側にのみ存在する画像（ciid）をマージして保存する"
@@ -584,7 +580,7 @@ expect_return_shape = "imgs=[ciid:1, ciid:2]をマージしたCardInfoが生成�
 
 [[condition]]
 id = "deck-edit-layout.import-resolve-falls-back-to-placeholder"
-source_lines = "tests/unit/content/deck-edit-layout.test.ts:1626"
+source_lines = "tests/unit/content/deck-edit-layout.test.ts:1620"
 target_function = "handleImported resolveCard（フォールバック）"
 source = "src/content/edit-ui/DeckEditLayout.vue L516-L518 + tm TASK-331/487"
 description = "API取得に失敗した場合は仮データのままフォールバックする（キャッシュが無い場合はnull）"
@@ -593,7 +589,7 @@ expect_return_shape = "前者: 仮データのcachedをそのまま返す。後�
 
 [[condition]]
 id = "deck-edit-layout.import-resolves-once-per-cid"
-source_lines = "tests/unit/content/deck-edit-layout.test.ts:1647"
+source_lines = "tests/unit/content/deck-edit-layout.test.ts:1641"
 target_function = "handleImported resolveCard（cid単位キャッシュ）"
 source = "src/content/edit-ui/DeckEditLayout.vue L496-L499 + tm TASK-331/487"
 description = "カードの解決はcidごとに一度だけ行い、同一cidの複数エントリ（複数セクション・複数枚）では2回目以降キャッシュを返す"
@@ -602,7 +598,7 @@ expect_return_shape = "searchCardById(cid)の呼び出しは1回のみ（2回目
 
 [[condition]]
 id = "deck-edit-layout.import-skips-unresolvable-card"
-source_lines = "tests/unit/content/deck-edit-layout.test.ts:1665"
+source_lines = "tests/unit/content/deck-edit-layout.test.ts:1659"
 target_function = "handleImported（解決失敗のスキップ）"
 source = "src/content/edit-ui/DeckEditLayout.vue L526-L531 + tm TASK-331/487"
 description = "解決不能（キャッシュ・APIとも取得不能）なカードはquantity分をスキップカウントして追加しない"
@@ -611,7 +607,7 @@ expect_return_shape = "addCardは呼ばれず skippedが+2カウントされる"
 
 [[condition]]
 id = "deck-edit-layout.import-adds-card-per-quantity"
-source_lines = "tests/unit/content/deck-edit-layout.test.ts:1686,tests/unit/content/deck-edit-layout.test.ts:1704"
+source_lines = "tests/unit/content/deck-edit-layout.test.ts:1680,tests/unit/content/deck-edit-layout.test.ts:1698"
 target_function = "handleImported（quantity展開追加）"
 source = "src/content/edit-ui/DeckEditLayout.vue L532-L541 + tm TASK-331/487"
 description = "解決済みカードはquantity回数分addCardを呼ぶ。cardはベースにref.ciidを上書きしたもので、addCard失敗時はスキップカウントに回す"
@@ -620,7 +616,7 @@ expect_return_shape = "addCard(card, section)が3回呼ばれ、card.ciid=999。
 
 [[condition]]
 id = "deck-edit-layout.import-closes-dialog"
-source_lines = "tests/unit/content/deck-edit-layout.test.ts:1721"
+source_lines = "tests/unit/content/deck-edit-layout.test.ts:1715"
 target_function = "handleImported（ダイアログclose）"
 source = "src/content/edit-ui/DeckEditLayout.vue L544 + tm TASK-331/487"
 description = "インポート処理の完了時（追加件数・トースト内容を問わず）にインポートダイアログを閉じる"
@@ -629,7 +625,7 @@ expect_return_shape = "deckStore.showImportDialog=false（showExportDialogには
 
 [[condition]]
 id = "deck-edit-layout.import-toast-none-added"
-source_lines = "tests/unit/content/deck-edit-layout.test.ts:1744"
+source_lines = "tests/unit/content/deck-edit-layout.test.ts:1738"
 target_function = "handleImported（トースト: 追加0件）"
 source = "src/content/edit-ui/DeckEditLayout.vue L546-L547 + tm TASK-331/487"
 description = "1枚も追加できなかった場合は警告トーストを出す（モードによらない最優先分岐）"
@@ -638,7 +634,7 @@ expect_return_shape = "toast('インポートできるカードが見つかり�
 
 [[condition]]
 id = "deck-edit-layout.import-toast-new-mode"
-source_lines = "tests/unit/content/deck-edit-layout.test.ts:1755"
+source_lines = "tests/unit/content/deck-edit-layout.test.ts:1749"
 target_function = "handleImported（トースト: new）"
 source = "src/content/edit-ui/DeckEditLayout.vue L548-L549 + tm TASK-331/487"
 description = "newモードで1枚以上追加できた場合は新規デッキ作成のトーストを出す"
@@ -647,7 +643,7 @@ expect_return_shape = "toast('新しいデッキとしてインポートしま�
 
 [[condition]]
 id = "deck-edit-layout.import-toast-replace-mode"
-source_lines = "tests/browser/test-import-export.cjs:614,tests/unit/content/deck-edit-layout.test.ts:1768"
+source_lines = "tests/browser/test-import-export.cjs:614,tests/unit/content/deck-edit-layout.test.ts:1762"
 target_function = "handleImported（トースト: replace）"
 source = "src/content/edit-ui/DeckEditLayout.vue L550-L551 + tm TASK-331/487"
 description = "replaceモードの完了トーストはスキップ枚数の有無で文言を分ける"
@@ -656,7 +652,7 @@ expect_return_shape = "skipped=0: toast('デッキを置き換えました', suc
 
 [[condition]]
 id = "deck-edit-layout.import-toast-add-mode"
-source_lines = "tests/unit/content/deck-edit-layout.test.ts:1789"
+source_lines = "tests/unit/content/deck-edit-layout.test.ts:1783"
 target_function = "handleImported（トースト: add）"
 source = "src/content/edit-ui/DeckEditLayout.vue L552-L554 + tm TASK-331/487"
 description = "addモードの完了トーストはスキップ枚数の有無で文言を分ける"
@@ -665,7 +661,7 @@ expect_return_shape = "skipped=0: toast('デッキに追加しました', succes
 
 [[condition]]
 id = "deck-edit-layout.import-catch-shows-error-toast"
-source_lines = "tests/unit/content/deck-edit-layout.test.ts:1801"
+source_lines = "tests/unit/content/deck-edit-layout.test.ts:1795"
 target_function = "handleImported catch"
 source = "src/content/edit-ui/DeckEditLayout.vue L555-L560 + tm TASK-331/487"
 description = "インポート処理中の例外はlogとエラートーストで処理し、isImportingを確実に戻す"
@@ -676,7 +672,7 @@ expect_return_shape = "console.error('[handleImported] Error:', error) と toast
 
 [[condition]]
 id = "deck-edit-layout.import-export-close-clears-both"
-source_lines = "tests/unit/content/deck-edit-layout.test.ts:1820"
+source_lines = "tests/unit/content/deck-edit-layout.test.ts:1814"
 target_function = "handleImportExportClose"
 source = "src/content/edit-ui/DeckEditLayout.vue L464-L467 + tm TASK-331/487"
 description = "ImportExportDialogのcloseでインポート・エクスポート両フラグをfalseにする（開いていた側を閉じる）"
@@ -685,7 +681,7 @@ expect_return_shape = "deckStore.showImportDialog=false かつ deckStore.showExp
 
 [[condition]]
 id = "deck-edit-layout.exported-closes-dialog"
-source_lines = "tests/unit/content/deck-edit-layout.test.ts:1834"
+source_lines = "tests/unit/content/deck-edit-layout.test.ts:1828"
 target_function = "handleExported"
 source = "src/content/edit-ui/DeckEditLayout.vue L469-L471 + tm TASK-331/487"
 description = "エクスポート完了のexported emitでエクスポートダイアログを閉じる"
@@ -694,7 +690,7 @@ expect_return_shape = "deckStore.showExportDialog=false"
 
 [[condition]]
 id = "deck-edit-layout.load-dialog-open-sets-callback"
-source_lines = "tests/unit/content/deck-edit-layout.test.ts:1846"
+source_lines = "tests/unit/content/deck-edit-layout.test.ts:1840"
 target_function = "toggleLoadDialog（open側）"
 source = "src/content/edit-ui/DeckEditLayout.vue L563-L575 + tm TASK-331/487"
 description = "LoadDialogを開く際はonLoadCallbackに「デッキ名リセット→loadDeck→lastDeckDno記録」を行う関数を設定してからstoreのopenLoadDialogを呼ぶ"
@@ -703,7 +699,7 @@ expect_return_shape = "deckStore.onLoadCallback に「deckStore.setDeckName('') 
 
 [[condition]]
 id = "deck-edit-layout.load-dialog-toggle-closes"
-source_lines = "tests/unit/content/deck-edit-layout.test.ts:1867"
+source_lines = "tests/unit/content/deck-edit-layout.test.ts:1861"
 target_function = "toggleLoadDialog（close側）"
 source = "src/content/edit-ui/DeckEditLayout.vue L563-L575 + tm TASK-331/487"
 description = "LoadDialogが開いている状態でのtoggleLoadDialogはダイアログを閉じる（onLoadCallback設定・openLoadDialogは行わない）"
@@ -712,7 +708,7 @@ expect_return_shape = "deckStore.showLoadDialog=false になり、openLoadDialog
 
 [[condition]]
 id = "deck-edit-layout.deck-loaded-scrolls-to-top"
-source_lines = "tests/unit/content/deck-edit-layout.test.ts:1880"
+source_lines = "tests/unit/content/deck-edit-layout.test.ts:1874"
 target_function = "handleDeckLoaded"
 source = "src/content/edit-ui/DeckEditLayout.vue L577-L588 + tm TASK-331/487"
 description = "LoadDialogのdeck-loaded emit後、nextTickを待ってデッキエリアを先頭へスクロールする"
@@ -721,7 +717,7 @@ expect_return_shape = "nextTick後 document.querySelector('.deck-areas') の要�
 
 [[condition]]
 id = "deck-edit-layout.delete-confirm-executes"
-source_lines = "tests/unit/content/deck-edit-layout.test.ts:1894"
+source_lines = "tests/unit/content/deck-edit-layout.test.ts:1888"
 target_function = "confirmDelete"
 source = "src/content/edit-ui/DeckEditLayout.vue L590-L597 + tm TASK-331/487"
 description = "「削除」で確認ダイアログを先に閉じ、現在デッキの削除を実行する"
@@ -730,7 +726,7 @@ expect_return_shape = "deckStore.showDeleteConfirm=false が先に設定され�
 
 [[condition]]
 id = "deck-edit-layout.delete-confirm-error-caught"
-source_lines = "tests/unit/content/deck-edit-layout.test.ts:1917"
+source_lines = "tests/unit/content/deck-edit-layout.test.ts:1911"
 target_function = "confirmDelete catch"
 source = "src/content/edit-ui/DeckEditLayout.vue L594-L596 + tm TASK-331/487"
 description = "削除の例外はlogして外へ伝播させない"
@@ -739,7 +735,7 @@ expect_return_shape = "console.error('Delete deck error:', error) が出力さ�
 
 [[condition]]
 id = "deck-edit-layout.delete-cancel-closes"
-source_lines = "tests/unit/content/deck-edit-layout.test.ts:1935"
+source_lines = "tests/unit/content/deck-edit-layout.test.ts:1929"
 target_function = "cancelDelete"
 source = "src/content/edit-ui/DeckEditLayout.vue L157-L158, L599-L601 + tm TASK-331/487"
 description = "「キャンセル」ボタン・overlayクリックのいずれでも確認ダイアログを閉じるのみ（削除は実行しない）"
@@ -750,7 +746,7 @@ expect_return_shape = "いずれも deckStore.showDeleteConfirm=false になり�
 
 [[condition]]
 id = "deck-edit-layout.practice-toggle-disabled-without-feature"
-source_lines = "tests/unit/content/deck-edit-layout.test.ts:1966"
+source_lines = "tests/unit/content/deck-edit-layout.test.ts:1960"
 target_function = "togglePracticeMode"
 source = "src/content/edit-ui/DeckEditLayout.vue L253-L254 + tm TASK-331/487"
 description = "practice機能が無効（featureSettings.practice=false）の場合はトグルを何もしない"
@@ -759,7 +755,7 @@ expect_return_shape = "早期returnし、practiceMode・practiceStore.isActive�
 
 [[condition]]
 id = "deck-edit-layout.practice-toggle-on-initializes"
-source_lines = "tests/browser/test-practice-mode.cjs:41,tests/unit/content/deck-edit-layout.test.ts:1984"
+source_lines = "tests/browser/test-practice-mode.cjs:41,tests/unit/content/deck-edit-layout.test.ts:1978"
 target_function = "togglePracticeMode（ON）"
 source = "src/content/edit-ui/DeckEditLayout.vue L255-L261 + tm TASK-331/487"
 description = "practiceモードONで現在デッキからpractice fieldを初期化し、practiceMode/isActive/activeTabを切替える"
@@ -768,7 +764,7 @@ expect_return_shape = "practiceStore.initPractice(deckInfo.mainDeck, deckInfo.ex
 
 [[condition]]
 id = "deck-edit-layout.practice-toggle-off-clears"
-source_lines = "tests/browser/test-practice-mode.cjs:69,tests/unit/content/deck-edit-layout.test.ts:2008"
+source_lines = "tests/browser/test-practice-mode.cjs:69,tests/unit/content/deck-edit-layout.test.ts:2002"
 target_function = "togglePracticeMode（OFF）"
 source = "src/content/edit-ui/DeckEditLayout.vue L262-L268 + tm TASK-331/487"
 description = "practiceモードOFFでpractice状態を解除し、P2 fieldを破棄してsearchタブへ戻す"
@@ -777,7 +773,7 @@ expect_return_shape = "practiceMode=false・practiceStore.isActive=false・pract
 
 [[condition]]
 id = "deck-edit-layout.load-field2-with-detail"
-source_lines = "tests/unit/content/deck-edit-layout.test.ts:2031"
+source_lines = "tests/unit/content/deck-edit-layout.test.ts:2025"
 target_function = "loadDeckForField2（detail取得成功）"
 source = "src/content/edit-ui/DeckEditLayout.vue L271-L277 + tm TASK-331/487"
 description = "P2へのデッキロード（load-deck-p2 emit経由。実UIの2デッキモードはこの経由）はfield 1として初期化しP2デッキ情報を設定する"
@@ -786,7 +782,7 @@ expect_return_shape = "practiceStore.initPractice(detail.mainDeck, detail.extraD
 
 [[condition]]
 id = "deck-edit-layout.load-field2-without-detail"
-source_lines = "tests/unit/content/deck-edit-layout.test.ts:2054"
+source_lines = "tests/unit/content/deck-edit-layout.test.ts:2048"
 target_function = "loadDeckForField2（detail取得失敗）"
 source = "src/content/edit-ui/DeckEditLayout.vue L271-L277 + tm TASK-331/487"
 description = "デッキ詳細が取得できない場合はP2の初期化・状態設定を行わない"
@@ -795,7 +791,7 @@ expect_return_shape = "initPractice・p2DeckDno・p2DeckName・p2DeckInfoのい�
 
 [[condition]]
 id = "deck-edit-layout.hard-reset-reinitializes"
-source_lines = "tests/unit/content/deck-edit-layout.test.ts:2071"
+source_lines = "tests/unit/content/deck-edit-layout.test.ts:2065"
 target_function = "hardResetPractice"
 source = "src/content/edit-ui/DeckEditLayout.vue L281-L285 + tm TASK-331/487"
 description = "ハードリセットは現在デッキからfieldを再初期化する（practiceMode・タブ状態は変更しない）"
@@ -804,7 +800,7 @@ expect_return_shape = "practiceStore.initPractice(deckInfo.mainDeck||[], deckInf
 
 [[condition]]
 id = "deck-edit-layout.open-deck-sets-callback"
-source_lines = "tests/unit/content/deck-edit-layout.test.ts:2099"
+source_lines = "tests/unit/content/deck-edit-layout.test.ts:2093"
 target_function = "openDeckForPractice"
 source = "src/content/edit-ui/DeckEditLayout.vue L287-L295 + tm TASK-331/487"
 description = "自陣（field 0）用のデッキ選択は、LoadDialogのcallbackをfield 0初期化に設定してから開く"
@@ -813,7 +809,7 @@ expect_return_shape = "deckStore.onLoadCallback に「await getDeckDetail(dno)�
 
 [[condition]]
 id = "deck-edit-layout.open-deck-p2-sets-callback"
-source_lines = "tests/unit/content/deck-edit-layout.test.ts:2119"
+source_lines = "tests/unit/content/deck-edit-layout.test.ts:2113"
 target_function = "openDeckForPracticeP2"
 source = "src/content/edit-ui/DeckEditLayout.vue L297-L308 + tm TASK-331/487"
 description = "P2（field 1）用のデッキ選択は、LoadDialogのcallbackをfield 1初期化+P2状態設定にしてから開く"
@@ -822,7 +818,7 @@ expect_return_shape = "deckStore.onLoadCallback に「await getDeckDetail(dno)�
 
 [[condition]]
 id = "deck-edit-layout.save-p2-missing-warns"
-source_lines = "tests/unit/content/deck-edit-layout.test.ts:2142"
+source_lines = "tests/unit/content/deck-edit-layout.test.ts:2136"
 target_function = "saveDeckFromPractice（playerIndex=1・P2未ロード）"
 source = "src/content/edit-ui/DeckEditLayout.vue L310-L315 + tm TASK-331/487"
 description = "P2にデッキが読み込まれていない状態でのP2保存は警告トーストのみで、保存を行わない"
@@ -831,7 +827,7 @@ expect_return_shape = "toast('P2にデッキが読み込まれていません', 
 
 [[condition]]
 id = "deck-edit-layout.save-p2-success-toast"
-source_lines = "tests/unit/content/deck-edit-layout.test.ts:2154"
+source_lines = "tests/unit/content/deck-edit-layout.test.ts:2148"
 target_function = "saveDeckFromPractice（playerIndex=1・成功）"
 source = "src/content/edit-ui/DeckEditLayout.vue L316-L321 + tm TASK-331/487"
 description = "P2デッキの保存はp2DeckDno/p2DeckInfoでsaveDeckDataを呼び、成功時にトーストを出す"
@@ -840,7 +836,7 @@ expect_return_shape = "saveDeckDataがp2DeckDnoとp2DeckInfoで呼ばれ、toast
 
 [[condition]]
 id = "deck-edit-layout.save-p2-failure-toast"
-source_lines = "tests/unit/content/deck-edit-layout.test.ts:2170"
+source_lines = "tests/unit/content/deck-edit-layout.test.ts:2164"
 target_function = "saveDeckFromPractice（playerIndex=1・失敗）"
 source = "src/content/edit-ui/DeckEditLayout.vue L319-L321 + tm TASK-331/487"
 description = "P2デッキの保存失敗時はエラートーストを出す"
@@ -849,7 +845,7 @@ expect_return_shape = "toast('保存に失敗しました', error)"
 
 [[condition]]
 id = "deck-edit-layout.save-p0-success-toast"
-source_lines = "tests/unit/content/deck-edit-layout.test.ts:2184"
+source_lines = "tests/unit/content/deck-edit-layout.test.ts:2178"
 target_function = "saveDeckFromPractice（playerIndex既定0・成功）"
 source = "src/content/edit-ui/DeckEditLayout.vue L325-L331 + tm TASK-331/487"
 description = "自陣（playerIndex=0）の保存は現在デッキ（deckInfo.dno）をsaveDeckで保存し、成功時にトーストを出す"
@@ -858,7 +854,7 @@ expect_return_shape = "saveDeckがdeckInfo.dnoで呼ばれ、toast('保存しま
 
 [[condition]]
 id = "deck-edit-layout.save-p0-failure-toast"
-source_lines = "tests/unit/content/deck-edit-layout.test.ts:2197"
+source_lines = "tests/unit/content/deck-edit-layout.test.ts:2191"
 target_function = "saveDeckFromPractice（playerIndex既定0・失敗）"
 source = "src/content/edit-ui/DeckEditLayout.vue L327-L330 + tm TASK-331/487"
 description = "自陣の保存失敗時はエラートーストを出す"
@@ -867,7 +863,7 @@ expect_return_shape = "toast('保存に失敗しました', error)"
 
 [[condition]]
 id = "deck-edit-layout.practice-action-routing"
-source_lines = "tests/unit/content/deck-edit-layout.test.ts:2208"
+source_lines = "tests/unit/content/deck-edit-layout.test.ts:2202"
 target_function = "handlePracticeAction"
 source = "src/content/edit-ui/DeckEditLayout.vue L333-L343 + tm TASK-331/487"
 description = "PracticeZoneInfoPanelのactionを、moveToTemp/moveToDeckTopはpracticeStore.moveCardへ、それ以外はusePracticeActions().executeActionへ振り分ける（選択中fieldをfieldIdxとして渡す）"
@@ -878,7 +874,7 @@ expect_return_shape = "moveToTemp→practiceStore.moveCard('c1','temp',undefined
 
 [[condition]]
 id = "deck-edit-layout.resize-desktop-switches-deck-tab-to-search"
-source_lines = "tests/unit/content/deck-edit-layout.test.ts:2231"
+source_lines = "tests/unit/content/deck-edit-layout.test.ts:2225"
 target_function = "handleResize"
 source = "src/content/edit-ui/DeckEditLayout.vue L670-L677 + tm TASK-331/487"
 description = "画面幅がdesktop（768px超）でのresizeは、deckタブがactiveならsearchタブへ切り替える"
@@ -887,7 +883,7 @@ expect_return_shape = "deckStore.activeTab='search' に変更される"
 
 [[condition]]
 id = "deck-edit-layout.resize-mobile-noop"
-source_lines = "tests/unit/content/deck-edit-layout.test.ts:2242"
+source_lines = "tests/unit/content/deck-edit-layout.test.ts:2236"
 target_function = "handleResize"
 source = "src/content/edit-ui/DeckEditLayout.vue L670-L677 + tm TASK-331/487"
 description = "画面幅がmobile（768px以下）でのresizeはタブ切替を行わない（wasDesktopは現在desktopの意味で、768px以下では常にfalse）"
@@ -896,7 +892,7 @@ expect_return_shape = "deckStore.activeTab='deck' のまま（分岐に入らな
 
 [[condition]]
 id = "deck-edit-layout.hashchange-reloads-on-dno-change"
-source_lines = "tests/unit/content/deck-edit-layout.test.ts:2253"
+source_lines = "tests/unit/content/deck-edit-layout.test.ts:2247"
 target_function = "checkDnoChange"
 source = "src/content/edit-ui/DeckEditLayout.vue L689-L696 + tm TASK-331/487"
 description = "hashのdnoパラメータが変化したhashchangeは追跡値を更新しデッキを再ロードする（initializeOnPageLoadをawaitしないため並走しうる点は条件書ヘッダー発見事項参照）"
@@ -905,7 +901,7 @@ expect_return_shape = "currentDnoが'2'へ更新され、deckStore.initializeOnP
 
 [[condition]]
 id = "deck-edit-layout.hashchange-same-dno-no-reload"
-source_lines = "tests/unit/content/deck-edit-layout.test.ts:2265,tests/unit/content/deck-edit-layout.test.ts:2275"
+source_lines = "tests/unit/content/deck-edit-layout.test.ts:2259,tests/unit/content/deck-edit-layout.test.ts:2269"
 target_function = "checkDnoChange"
 source = "src/content/edit-ui/DeckEditLayout.vue L689-L696 + tm TASK-331/487"
 description = "dnoパラメータが同じhashchangeでは再ロードしない"
@@ -914,7 +910,7 @@ expect_return_shape = "deckStore.initializeOnPageLoad() は呼ばれない"
 
 [[condition]]
 id = "deck-edit-layout.current-dno-parses-hash-query"
-source_lines = "tests/unit/content/deck-edit-layout.test.ts:2285"
+source_lines = "tests/unit/content/deck-edit-layout.test.ts:2279"
 target_function = "getCurrentDno"
 source = "src/content/edit-ui/DeckEditLayout.vue L680-L683 + tm TASK-331/487"
 description = "hash内のクエリからdnoパラメータを文字列で取り出す（無い場合は空文字列）"
@@ -991,4 +987,18 @@ item = "scoped SCSS定義（L1174-L1913）"
 source = "src/content/edit-ui/DeckEditLayout.vue + tm TASK-331/487（本条件化）"
 reason = "スタイルはテスト対象外（ロジック分岐なし。hover-tooltip前例のexcludedと同根拠）"
 decided_at = "2026-09-12"
+decided_by = "claude"
+
+[[excluded]]
+item = "LayoutからDeckSectionへ渡すcardsのquantity枚数分への展開（旧条件 deck-sections-quantity-expansion / trash-section-from-store-trash。mainDeck/extraDeck/sideDeck/trashDeck computed と templateの:cardsバインド）"
+source = "tm TASK-331/487（旧条件の出典）+ tm TASK-642 body（要素形状の不整合）"
+reason = "deckInfo/trashDeckの要素はDeckCardRefでcardを持たず、旧computedはquantity個のundefinedを並べるだけであった。DeckSectionはcardsを読まずstore.displayOrderで描画するため展開結果を観測する経路も無い（§8「書かない」: props受け渡しのみ・挙動に差を生まない内部処理）。TASK-642でcomputedsとバインドを除去し、.cardアクセスによるTS2339 4件を解消した。cardsを渡さないことの検証はdeck-edit-layout.deck-sections-receive-no-cardsが担う"
+decided_at = "2026-11-29"
+decided_by = "claude"
+
+[[excluded]]
+item = "computedsがDeckCardRefに存在しない.cardを読まないこと（TS2339 4件の非再発）をunit testで検証すること"
+source = "tm TASK-642 body「解消時の確認事項」"
+reason = "型システムで保証済み（§8「書かない」: 型システムで保証済みの分岐）。pnpm run type-check（vue-tsc）が検出し、scripts/vue-tsc-known-errors.jsonからTASK-642エントリを除去したため新規エラーとして失敗する"
+decided_at = "2026-11-29"
 decided_by = "claude"

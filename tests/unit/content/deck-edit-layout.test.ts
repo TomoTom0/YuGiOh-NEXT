@@ -1,7 +1,7 @@
 /**
  * DeckEditLayout.vue のテスト
  *
- * tests/design/deck-edit-layout/conditions.toml（TASK-331/487）の100条件をカバーする。
+ * tests/design/deck-edit-layout/conditions.toml（TASK-331/487）の95条件をカバーする。
  *
  * モック構成（設計書 tmp/20260912_design_deck-edit-layout_task331.md §3）:
  * - 実pinia + 実store（deck-edit / settings / search / practice / toast / card-detail）
@@ -14,7 +14,7 @@
  *     require('@/utils/language-detector') を呼ぶが、Node require は vite alias を解決できず
  *     例外になるため（tests/unit/stores/deck-edit-displayorder.test.ts と同一対応）。
  *     false の場合ciid言語チェックはスキップされ、追加処理自体は実store本来の経路で動く。
- * - 子コンポーネントはスタブ（RightAreaスロット付き・DeckSectionのprops反映・
+ * - 子コンポーネントはスタブ（RightAreaスロット付き・DeckSectionのpropsと未宣言attrの観測・
  *   Practice系パネルのemit駆動・各ダイアログのprops assert）。
  *   ConfirmDialog/BaseDialog/ToastContainer は実物でDOM実断言する。
  *
@@ -141,20 +141,21 @@ const RightAreaStub = defineComponent({
   },
 });
 
-// DeckSectionスタブ: computedのquantity展開とshowCountをprops経由で観測
+// DeckSectionスタブ: showCountをprops経由で観測する。Layoutが渡した未宣言のattr（復活したcards等）は
+// data-attr-keys経由で観測する (TASK-642: DeckSectionへcardsを渡さない)
 const DeckSectionStub = defineComponent({
   name: 'DeckSection',
+  inheritAttrs: false,
   props: {
     title: { type: String, default: '' },
     sectionType: { type: String, default: '' },
-    cards: { type: Array, default: () => [] },
     showCount: { type: Boolean, default: true },
   },
-  setup(props) {
+  setup(props, { attrs }) {
     return () =>
       h('div', {
         class: ['section-stub', props.sectionType],
-        'data-count': String(props.cards.length),
+        'data-attr-keys': Object.keys(attrs).sort().join(','),
         'data-show-count': String(props.showCount),
         'data-title': props.title,
       });
@@ -528,7 +529,7 @@ describe('DeckEditLayout.vue', () => {
       expect(container.querySelector('.unified-overlay')).toBe(null);
     });
 
-    it('[covers:deck-edit-layout.deck-sections-quantity-expansion] DeckSectionへ渡すcardsはquantity枚数分に展開される', async () => {
+    it('[covers:deck-edit-layout.deck-sections-receive-no-cards] DeckSectionへcardsを渡さない（描画はstore.displayOrder由来・8箇所とも）', async () => {
       const { deckStore } = mountLayout();
       await flushPromises();
       await nextTick();
@@ -536,25 +537,18 @@ describe('DeckEditLayout.vue', () => {
       deckStore.deckInfo.mainDeck = [cardRef('c1', 3)];
       deckStore.deckInfo.extraDeck = [cardRef('c2', 2)];
       deckStore.deckInfo.sideDeck = [cardRef('c3', 1)];
-      await nextTick();
-
-      expect(sectionStubAttr('.main-content .section-stub.main', 'data-count')).toBe('3');
-      expect(sectionStubAttr('.main-content .section-stub.extra', 'data-count')).toBe('2');
-      expect(sectionStubAttr('.main-content .section-stub.side', 'data-count')).toBe('1');
-    });
-
-    it('[covers:deck-edit-layout.trash-section-from-store-trash] trashセクションはdeckStore.trashDeckをquantity展開して参照する', async () => {
-      const { deckStore } = mountLayout();
-      await flushPromises();
-      await nextTick();
-
-      deckStore.deckInfo.mainDeck = [cardRef('c1', 1)];
       deckStore.trashDeck = [cardRef('c9', 2)];
       await nextTick();
 
-      expect(sectionStubAttr('.main-content .section-stub.trash', 'data-count')).toBe('2');
-      // mainはdeckInfo由来のまま（trash参照と独立）
-      expect(sectionStubAttr('.main-content .section-stub.main', 'data-count')).toBe('1');
+      // デスクトップ (.main-content) とモバイル (RightAreaのdeck-tab) の両templateに4セクションずつ
+      const scopes = ['.main-content', '.right-area-stub .mobile-deck-content'];
+      const sections = ['main', 'extra', 'side', 'trash'];
+      expect(container.querySelectorAll('.section-stub')).toHaveLength(scopes.length * sections.length);
+      for (const scope of scopes) {
+        for (const section of sections) {
+          expect(sectionStubAttr(`${scope} .section-stub.${section}`, 'data-attr-keys'), `${scope} ${section}`).toBe('');
+        }
+      }
     });
 
     it('[covers:deck-edit-layout.trash-section-show-count-false] trashセクションはshowCount=false、他セクションは既定値のまま', async () => {

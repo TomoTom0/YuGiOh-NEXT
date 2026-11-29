@@ -88,7 +88,6 @@ describe('DeckSection.vue', () => {
         props: {
           title: 'メインデッキ',
           sectionType: 'main',
-          cards: mockCards,
         },
         global: {
           plugins: [pinia],
@@ -113,7 +112,6 @@ describe('DeckSection.vue', () => {
         props: {
           title: 'メインデッキ',
           sectionType: 'main',
-          cards: mockCards,
           showCount: true,
         },
         global: {
@@ -129,7 +127,6 @@ describe('DeckSection.vue', () => {
         props: {
           title: 'メインデッキ',
           sectionType: 'main',
-          cards: mockCards,
           showCount: false,
         },
         global: {
@@ -145,7 +142,6 @@ describe('DeckSection.vue', () => {
         props: {
           title: 'メインデッキ',
           sectionType: 'main',
-          cards: mockCards,
         },
         global: {
           plugins: [pinia],
@@ -153,6 +149,21 @@ describe('DeckSection.vue', () => {
       });
 
       expect(wrapper.find('.deck-section').classes()).toContain('main-deck');
+    });
+
+    it('[covers:deck-edit-layout.deck-sections-receive-no-cards] cardsをpropとして宣言しない（カードの描画はstore.displayOrder由来）', () => {
+      const wrapper = mount(DeckSection, {
+        props: {
+          title: 'メインデッキ',
+          sectionType: 'main',
+        },
+        global: {
+          plugins: [pinia],
+        },
+      });
+
+      // 宣言しているpropsにはcardsが含まれない
+      expect(Object.keys(wrapper.props())).not.toContain('cards');
     });
   });
 
@@ -163,15 +174,14 @@ describe('DeckSection.vue', () => {
         { cid: '4012', ciid: '1', uuid: 'uuid-2' },
       ];
       store.deckInfo.mainDeck = [
-        { card: mockCards[0], quantity: 1 },
-        { card: mockCards[1], quantity: 1 },
+        { cid: '4011', ciid: '1', lang: 'ja', quantity: 1 },
+        { cid: '4012', ciid: '1', lang: 'ja', quantity: 1 },
       ];
 
       const wrapper = mount(DeckSection, {
         props: {
           title: 'メインデッキ',
           sectionType: 'main',
-          cards: mockCards,
         },
         global: {
           plugins: [pinia],
@@ -189,7 +199,6 @@ describe('DeckSection.vue', () => {
         props: {
           title: 'メインデッキ',
           sectionType: 'main',
-          cards: [],
         },
         global: {
           plugins: [pinia],
@@ -204,13 +213,12 @@ describe('DeckSection.vue', () => {
   describe('デッキタイプ別', () => {
     it('mainデッキが正しく表示される', () => {
       store.displayOrder.main = [{ cid: '4011', ciid: '1', uuid: 'uuid-1' }];
-      store.deckInfo.mainDeck = [{ card: mockCards[0], quantity: 1 }];
+      store.deckInfo.mainDeck = [{ cid: '4011', ciid: '1', lang: 'ja', quantity: 1 }];
 
       const wrapper = mount(DeckSection, {
         props: {
           title: 'メインデッキ',
           sectionType: 'main',
-          cards: [mockCards[0]],
         },
         global: {
           plugins: [pinia],
@@ -223,13 +231,12 @@ describe('DeckSection.vue', () => {
 
     it('extraデッキが正しく表示される', () => {
       store.displayOrder.extra = [{ cid: '4011', ciid: '1', uuid: 'uuid-1' }];
-      store.deckInfo.extraDeck = [{ card: mockCards[0], quantity: 1 }];
+      store.deckInfo.extraDeck = [{ cid: '4011', ciid: '1', lang: 'ja', quantity: 1 }];
 
       const wrapper = mount(DeckSection, {
         props: {
           title: 'EXデッキ',
           sectionType: 'extra',
-          cards: [mockCards[0]],
         },
         global: {
           plugins: [pinia],
@@ -242,13 +249,12 @@ describe('DeckSection.vue', () => {
 
     it('sideデッキが正しく表示される', () => {
       store.displayOrder.side = [{ cid: '4011', ciid: '1', uuid: 'uuid-1' }];
-      store.deckInfo.sideDeck = [{ card: mockCards[0], quantity: 1 }];
+      store.deckInfo.sideDeck = [{ cid: '4011', ciid: '1', lang: 'ja', quantity: 1 }];
 
       const wrapper = mount(DeckSection, {
         props: {
           title: 'サイドデッキ',
           sectionType: 'side',
-          cards: [mockCards[0]],
         },
         global: {
           plugins: [pinia],
@@ -266,7 +272,6 @@ describe('DeckSection.vue', () => {
         props: {
           title: 'メインデッキ',
           sectionType: 'main',
-          cards: mockCards,
         },
         global: {
           plugins: [pinia],
@@ -281,7 +286,6 @@ describe('DeckSection.vue', () => {
         props: {
           title: 'メインデッキ',
           sectionType: 'main',
-          cards: mockCards,
         },
         global: {
           plugins: [pinia],
@@ -297,13 +301,12 @@ describe('DeckSection.vue', () => {
       store.displayOrder.main = [
         { cid: '4011', ciid: '1', uuid: 'uuid-1' },
       ];
-      store.deckInfo.mainDeck = [{ card: mockCards[0], quantity: 1 }];
+      store.deckInfo.mainDeck = [{ cid: '4011', ciid: '1', lang: 'ja', quantity: 1 }];
 
       const wrapper = mount(DeckSection, {
         props: {
           title: 'メインデッキ',
           sectionType: 'main',
-          cards: [mockCards[0]],
         },
         global: {
           plugins: [pinia],
@@ -343,7 +346,6 @@ describe('DeckSection.vue', () => {
         props: {
           title: 'メインデッキ',
           sectionType: 'main',
-          cards: [],
         },
         global: {
           plugins: [pinia],
@@ -366,7 +368,6 @@ describe('DeckSection.vue', () => {
         props: {
           title: 'メインデッキ',
           sectionType: 'main',
-          cards: [],
         },
         global: {
           plugins: [pinia],
@@ -387,7 +388,6 @@ describe('DeckSection.vue', () => {
         props: {
           title: 'メインデッキ',
           sectionType: 'main',
-          cards: [],
         },
         global: {
           plugins: [pinia],
