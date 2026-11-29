@@ -224,6 +224,12 @@ function stepBody(workflow: string, name: string): string {
   return step.body.join('\n');
 }
 
+// step block から行頭 # の comment 行を除く (comment に exit 0 と書いても誤検出しないため。
+// 行末の comment は除かない)
+function withoutCommentLines(block: string): string {
+  return block.replace(/^\s*#.*$/gm, '');
+}
+
 // 絵文字と記号類 (条件書 ci-workflow.no-emoji の範囲)
 const EMOJI_RE = /[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}\u{FE0F}]/u;
 
@@ -231,7 +237,8 @@ describe('.github/workflows/ci.yml の配線', () => {
   it('[covers:ci-workflow.steps-have-no-continue-on-error] Build / Run unit tests / Type check に continue-on-error が無い', () => {
     const workflow = readWorkflow();
     for (const name of ['Build', 'Run unit tests', 'Type check (vue-tsc)']) {
-      expect(stepBody(workflow, name), `step "${name}"`).not.toContain('continue-on-error');
+      // key として書かれている場合だけ検出する (comment に continue-on-error と書いても失敗させない)
+      expect(stepBody(workflow, name), `step "${name}"`).not.toMatch(/^\s+continue-on-error\s*:/m);
     }
   });
 
@@ -249,7 +256,7 @@ describe('.github/workflows/ci.yml の配線', () => {
     expect(summary).toMatch(/^\s+TYPE_CHECK_CONCLUSION: \$\{\{ steps\.type-check\.conclusion \}\}$/m);
     expect(summary).toMatch(/^\s+run: bash scripts\/ci-summary\.sh$/m);
     // step 本体で exit 0 にすると失敗を握りつぶすため、書かない
-    expect(summary).not.toContain('exit 0');
+    expect(withoutCommentLines(summary)).not.toContain('exit 0');
   });
 
   it('[covers:ci-workflow.no-emoji] ci.yml と scripts/ci-summary.sh に絵文字が無い', () => {

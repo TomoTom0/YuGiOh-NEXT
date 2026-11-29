@@ -14,15 +14,15 @@
 feature = "ci-workflow"
 source_file = ".github/workflows/ci.yml"
 verified = true
-verified_at = "2026-11-28"
+verified_at = "2026-11-29"
 verified_by = "claude"
 test_command = "mise run test:vitest -- tests/unit/scripts/ci-summary.test.ts"
 source_hash = "b722facbc9f2beb39da6887c2f33172380f7a24b"
-note = "テスト先行作成（TASK-654 (A)。ci.yml の変更前に条件書とテストを作成）。全条件を tests/unit/scripts/ci-summary.test.ts の [covers:] タグ付きitで検証する。ci.yml は step 単位の block に分解して配線を検証する (YAML parser 不使用)。2026-11-28の検証記録は OpenCode worker (GLM-5.4) による実施で、verified_by は規定値の claude を代用している"
+note = "テスト先行作成（TASK-654 (A)。ci.yml の変更前に条件書とテストを作成）。全条件を tests/unit/scripts/ci-summary.test.ts の [covers:] タグ付きitで検証する。ci.yml は step 単位の block に分解して配線を検証する (YAML parser 不使用)。2026-11-28の検証記録は OpenCode worker (GLM-5.4) による実施で、verified_by は規定値の claude を代用している。2026-11-29は PR #304 独立レビュー (F3・F4) の対応に伴う再検証で、条件の増減はない。F3: 末尾の excluded の記述を、build が失敗すると Run unit tests / Type check が skip になる実挙動 (run 46157621640 の attempt 1) に合わせて修正した。F4: 配線 test が comment 行 (continue-on-error / exit 0 という語を含む行頭 # の行) を誤検出しないようにした。同日の再検証も OpenCode worker (GLM-5.4) による実施"
 
 [[condition]]
 id = "ci-workflow.steps-have-no-continue-on-error"
-source_lines = "tests/unit/scripts/ci-summary.test.ts:231"
+source_lines = "tests/unit/scripts/ci-summary.test.ts:237"
 target_function = "jobs.build-and-test.steps (Build / Run unit tests / Type check)"
 source = "TASK-654 goal「build / unit test / type-check step から continue-on-error を外し、失敗時に job が red になること」。body 手順2 (A)"
 description = "Build / Run unit tests / Type check の3 step に continue-on-error を書かない。書くと step が失敗しても job が成功扱いになり、失敗が伝播しない"
@@ -31,7 +31,7 @@ expect_return = "3 step block とも continue-on-error という key が無い"
 
 [[condition]]
 id = "ci-workflow.summary-step-always-calls-script"
-source_lines = "tests/unit/scripts/ci-summary.test.ts:238"
+source_lines = "tests/unit/scripts/ci-summary.test.ts:245"
 target_function = "jobs.build-and-test.steps (Summary)"
 source = "TASK-654 body 手順2 (A)「Summary は失敗があれば 0 以外で終わる」。設計 D1・D2"
 description = "Summary step は常に実行され、step の conclusion と job status を渡して scripts/ci-summary.sh を呼ぶ。step 本体に exit 0 を書いて失敗を握りつぶさない。conclusion を参照するために Build / Run unit tests / Type check は id (build / unit-tests / type-check) を持つ"
@@ -40,7 +40,7 @@ expect_return = "3 step に id があり、Summary は if: always() と run: bas
 
 [[condition]]
 id = "ci-workflow.no-emoji"
-source_lines = "tests/unit/scripts/ci-summary.test.ts:255"
+source_lines = "tests/unit/scripts/ci-summary.test.ts:262"
 target_function = "jobs.build-and-test.steps (Summary) と scripts/ci-summary.sh"
 source = "TASK-654 body 手順4「ci.yml の Summary に絵文字がある。規約により絵文字は使わない」。設計 D5"
 description = "ci.yml と、Summary step が呼ぶ scripts/ci-summary.sh に絵文字を含まない"
@@ -69,8 +69,8 @@ decided_at = "2026-11-28"
 decided_by = "claude"
 
 [[excluded]]
-item = "(A) の時点で build が失敗すると Build step と TASK-652 のテスト (dynamic-import-bundle) の両方が失敗する重複表示。TASK-652 のテスト方針 (前提の明示化のみ) は変えない"
-source = "TASK-654 body 手順4「実施時の注意」"
-reason = "出典が「方針を変えない」と明記しており、tests/unit/webpack/dynamic-import-bundle.test.ts には変更を加えない。重複表示は ci.yml の失敗伝播の帰結"
-decided_at = "2026-11-28"
+item = "(A) の時点で build が失敗した場合の TASK-652 のテスト (dynamic-import-bundle) の扱い。TASK-652 のテスト方針 (前提の明示化のみ) は変えない"
+source = "TASK-654 body 手順4「実施時の注意」の TASK-652 に関する記述 (「Build step と TASK-652 のテストの両方が失敗する」は実挙動と異なるため、PR #304 独立レビュー F3 により訂正。訂正は TASK-654 の body にも記録)"
+reason = "出典が「方針を変えない」と明記しており、tests/unit/webpack/dynamic-import-bundle.test.ts には変更を加えない。build が失敗すると後続の Run unit tests / Type check は skip になり、このテストは実行されない (docs/dev/ci.md「失敗の伝播」。run 46157621640 の attempt 1 で Build が failure、Run unit tests と Type check が skipped、Summary が failure であることを確認)。1 run では build の失敗と unit test の結果は同時に分からない"
+decided_at = "2026-11-29"
 decided_by = "claude"
