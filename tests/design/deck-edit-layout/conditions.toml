@@ -77,7 +77,7 @@ expect_return_shape = "true時: .unified-overlay が style の zIndex=10000 付�
 id = "deck-edit-layout.deck-sections-receive-no-cards"
 source_lines = "tests/browser/test-card-operations.cjs:322,tests/browser/test-section-shuffle-sort.cjs:277,tests/unit/components/DeckSection.test.ts:154,tests/unit/content/deck-edit-layout.test.ts:532"
 target_function = "template DeckSection (main/extra/side/trash x デスクトップ/モバイルの8箇所)"
-source = "tm TASK-642 body (2026-11-29 要素形状の正本の決定) + src/content/edit-ui/DeckEditLayout.vue L30-L57, L95-L122"
+source = "tm TASK-642 body (2026-11-29 .cardアクセス4件の解消: 未使用のcomputed・:cardsバインド・未使用propの除去。storeの格納形状は現行どおりDeckCardRefで変更していない) + src/content/edit-ui/DeckEditLayout.vue L30-L57, L95-L122"
 description = "DeckSectionへcardsを渡さない。セクションの描画はDeckSectionがstore.displayOrderで行い、Layoutはtitle/sectionType/showCountだけを渡す。deckInfoとtrashDeckの要素はDeckCardRef ({cid, ciid, lang, quantity}) でcardを持たないため、Layout側でquantity展開してカード配列を作る経路は成り立たない"
 given = "deckStore.deckInfo.mainDeck/extraDeck/sideDeck と deckStore.trashDeck に DeckCardRef のエントリがある状態"
 expect_return_shape = "8箇所のDeckSectionいずれにもcardsというprop/attrが渡らず、DeckSectionはcardsをpropとして宣言しない。セクションの枚数バッジはstoreのカード枚数と一致する"
