@@ -82,10 +82,7 @@ export default {
       type: String as PropType<'main' | 'extra' | 'side' | 'trash'>,
       required: true
     },
-    cards: {
-      type: Array,
-      required: true
-    },
+    // 表示するカードはpropsで受け取らず、setup内でdeckStore.displayOrderから取得する
     showCount: {
       type: Boolean,
       default: true
@@ -180,6 +177,11 @@ export default {
           } else if (props.sectionType === 'side') {
             deckStore.addCopyToSection(card, 'side')
           }
+          return
+        }
+
+        // infoセクション（カード詳細パネル）は移動元デッキを持たないため対象外
+        if (sourceSectionType === 'info') {
           return
         }
 
