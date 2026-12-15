@@ -50,7 +50,7 @@ expect_return = "絵文字 (U+1F000〜U+1FAFF、U+2600〜U+27BF、U+2B00〜U+2BF
 [[excluded]]
 item = "dev の branch protection で CI の job を必須チェックにする (scripts/setup/setup-branch-protection.sh への build-and-test 追加、GitHub の保護設定、docs/dev/branch-protection.md の必須チェックの記載)"
 source = "TASK-654 goal 後半「dev の branch protection で当該 check を必須にする案はオーナー承認を経てから反映すること」。body 手順2 (B)・手順3"
-reason = "TASK-654 (B) でありオーナーの個別承認待ち (Item 133)。(A) のPRでは設定も文書も変えない"
+reason = "TASK-654 (B) として切り出し、Item 133 でオーナー承認後に反映済み (2026-12-15 に GitHub の dev/main 設定および scripts/setup/setup-branch-protection.sh・docs/dev/branch-protection.md を同期)。.github/workflows/ci.yml 本体の配線検証対象外である点は不変"
 decided_at = "2026-11-28"
 decided_by = "claude"
 

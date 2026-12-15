@@ -22,7 +22,7 @@ gh api \
 {
   "required_status_checks": {
     "strict": true,
-    "contexts": ["check-branch-policy"]
+    "contexts": ["check-branch-policy", "build-and-test"]
   },
   "enforce_admins": true,
   "required_pull_request_reviews": {
@@ -54,7 +54,7 @@ gh api \
 {
   "required_status_checks": {
     "strict": true,
-    "contexts": ["check-branch-policy"]
+    "contexts": ["check-branch-policy", "build-and-test"]
   },
   "enforce_admins": true,
   "required_pull_request_reviews": {
