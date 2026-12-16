@@ -274,7 +274,7 @@ async function testSectionShuffleSort() {
         b && eq(b.titles, ['Shuffle', 'Sort'])
       );
       t.assert(`${sec} のボタンが disabled でない`, b && b.allEnabled === true);
-      t.assert(`${sec} に枚数バッジ(h3 .count)がある [covers:deck-edit-layout.deck-sections-quantity-expansion]`, b && b.hasBadge === true);
+      t.assert(`${sec} に枚数バッジ(h3 .count)がある（cards propなし・store.displayOrder由来） [covers:deck-edit-layout.deck-sections-receive-no-cards]`, b && b.hasBadge === true);
     }
     const trashBtns = await cdp.evaluate(buttonsExpr('trash'));
     t.assert('trash の h3 に .section-buttons がない（v-if="sectionType !== \'trash\'"）',
