@@ -156,7 +156,7 @@ Tier A/Bの実質完了（残りはロジック薄い要確認ファイルのみ
 
 - hover-tooltip: 1件目（fail 0達成の実証例）
 - load-dialog: TASK-479トピック4（29条件+excluded 6件）
-- deck-edit-layout: TASK-331/487/462統合（100条件+excluded 10件・旧40it実装非検証テストをtests/unit/content/deck-edit-layout.test.tsへ全廃再設計・E2E 8ファイルへcovers付与・verified記録済み）。Tier C最大ファイル（script 969行）での実例
+- deck-edit-layout: TASK-331/487/462統合（100条件+excluded 10件・旧40it実装非検証テストをtests/unit/content/deck-edit-layout.test.tsへ全廃再設計・E2E 8ファイルへcovers付与・verified記録済み）。Tier C最大ファイル（script 969行）での実例。上記件数は2026-09-13時点。その後TASK-493で4条件を取り下げ、TASK-642（2026-11-29）でDeckSectionへのcards受け渡しの2条件をdeck-sections-receive-no-cardsの1条件に置き換えた（2026-11-29時点: 95条件+excluded 12件）
 - category-dialog: TASK-488（16条件+excluded 6件・旧21it中19itの実装非検証テストを廃しtests/unit/components/CategoryDialog.test.tsを17itへ全面再設計・全it covers付き・verified記録済み）
 - import-export-dialog: TASK-500（42条件+excluded 9件・unitテスト未存在のためtests/unit/components/ImportExportDialog.test.tsを43itで新規作成・全it covers付き・verified記録済み）。CSV/TXTエクスポート・インポートプレビューの2タブ構成で、依存モジュール（deck-import/deck-export/create-deck-recipe-image）はmock差し替えで委譲条件のみ検証
 - image-dialog-layout: TASK-511（10条件+excluded 3件・テスト先行で実装前に条件書・テスト作成→実装後にverified記録）。ImageDialog.vueから位置・サイズ計算を純関数src/utils/image-dialog-layout.tsへ抽出したもの（抽出元はTier C componenteだが条件書の対象はutils）。結合挙動（popupStyle反映・position:fixed化・resizeリスナ）はtests/unit/components/ImageDialog.test.tsでcoversタグなしに検証

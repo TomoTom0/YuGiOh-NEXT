@@ -56,14 +56,6 @@
       "count": 1,
       "task": "TASK-641",
       "reason": "RightArea.vue のスロット型付け (plain-JS の Options API SFC の TS 化) が独立した作業単位として未実施のため対象外"
-    },
-    {
-      "file": "src/content/edit-ui/DeckEditLayout.vue",
-      "code": "TS2339",
-      "messageIncludes": "Property 'card' does not exist on type '{ cid: string; ciid: string; lang: string; quantity: number; }'",
-      "count": 4,
-      "task": "TASK-642",
-      "reason": "deckInfo の要素形状 (DeckCardRef と DeckCard の混在) の正本が未決着であり、解消は store の格納形状と消費側の設計判断を伴うため対象外"
     }
   ]
 }

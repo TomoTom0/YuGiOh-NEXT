@@ -112,17 +112,18 @@ throw new Error('デッキ表示ページではありません。デッキ番号
 
 ---
 
-### `parseCardSection(doc: Document, imageInfoMap: Map, sectionId: 'main' | 'extra' | 'side'): DeckCard[]`
+### `parseCardSection(doc: Document, imageInfoMap: Map, ciidCountMap: Map, sectionId: 'main' | 'extra' | 'side'): ParseCardSectionResult`
 
 カードセクションからカード情報を抽出する。
 
 **パラメータ:**
 - `doc: Document` - ドキュメント
 - `imageInfoMap: Map<string, { ciid?: string; imgHash?: string }>` - 画像情報マップ
+- `ciidCountMap: Map<string, Map<string, { count: number; imgHash: string }>>` - ciidごとの枚数情報マップ
 - `sectionId: 'main' | 'extra' | 'side'` - セクションID
 
 **戻り値:**
-- `DeckCard[]` - デッキ内カード配列
+- `ParseCardSectionResult` - `cards: DeckCardRef[]` (デッキ内カード参照。下記「型定義」) と `skippedCount` など
 
 **内部動作:**
 
@@ -207,19 +208,23 @@ metaタグからデッキ名を抽出する。
 interface DeckInfo {
   dno: number;              // デッキ番号
   name: string;             // デッキ名
-  mainDeck: DeckCard[];     // メインデッキ
-  extraDeck: DeckCard[];    // エクストラデッキ
-  sideDeck: DeckCard[];     // サイドデッキ
-  isPublic: boolean;        // 公開/非公開
+  mainDeck: DeckCardRef[];  // メインデッキ
+  extraDeck: DeckCardRef[]; // エクストラデッキ
+  sideDeck: DeckCardRef[];  // サイドデッキ
+  isPublic?: boolean;       // 公開/非公開
 }
 ```
 
-### `DeckCard`
+### `DeckCardRef`
+
+各デッキの要素。カードの詳細情報 (`CardInfo`) は持たない (詳細は `src/types/card.ts`、`docs/dev/data-models.md` 参照)。
 
 ```typescript
-interface DeckCard {
-  card: CardInfo;  // カード情報
-  quantity: 1;     // 枚数（常に1）
+interface DeckCardRef {
+  cid: string;       // カードID
+  ciid: string;      // 画像識別子 (イラストID)
+  lang: string;      // カード取得時の言語コード
+  quantity: number;  // 枚数
 }
 ```
 
