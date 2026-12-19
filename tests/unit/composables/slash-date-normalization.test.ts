@@ -235,17 +235,17 @@ describe('/date 受理済み入力形式の適用側正規化', () => {
       expect('end' in (options.releaseDate ?? {})).toBe(false)
     })
 
-    it('未決の先頭ハイフン入力（-2020-12-31）および NOT 判定の現行挙動を変更しない', () => {
+    it('先頭ハイフン入力（-2020-12-31）は NOT 判定せず、上限だけの { to } として適用する', () => {
       const { slash, filterInput, searchFilters, enterDateCommand } = createSlashDateHarness()
 
       enterDateCommand('-2020-12-31')
-      expect(slash.isNegatedInput.value).toBe(true)
-      expect(slash.actualInputValue.value).toBe('2020-12-31')
+      expect(slash.isNegatedInput.value).toBe(false)
+      expect(slash.actualInputValue.value).toBe('-2020-12-31')
       expect(slash.isValidCommandInput.value).toBe(true)
 
       filterInput.addFilterChip()
 
-      expect(searchFilters.value.releaseDate).toEqual({})
+      expect(searchFilters.value.releaseDate).toEqual({ to: '2020-12-31' })
     })
   })
 })
