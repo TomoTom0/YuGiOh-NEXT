@@ -10,7 +10,7 @@
 
 **v0.7.x の保守段階。v0.7.2 (2026-09-17) が最新 release で、以降の変更は unreleased に溜まっている。次 phase の v0.8.0 は roadmap 上「計画中」のまま、着手の記録がない。** (2026-12-20 時点)
 
-- 根拠: `docs/changelog/README.md` の最新版が v0.7.2。`docs/changelog/unreleased.md` に TASK-494・495・504〜508・543・648・649 等の修正・内部改善が未 release で残る。dev の直近は conditions 移行 (TASK-489)・CI 整備 (TASK-650・651・654)・スラッシュコマンド (TASK-656) など保守・基盤整備。
+- 根拠: `docs/changelog/README.md` の最新版が v0.7.2。`docs/changelog/unreleased.md` に TASK-494・495・504〜508・543・648・649 等の修正・内部改善が未 release で残る。dev の直近は conditions 移行 (TASK-489 の一部)・CI 整備 (TASK-650・651・654)・スラッシュコマンド (TASK-656) など保守・基盤整備。
 - v0.8.0 (デッキレシピ差分履歴管理) の着手・時期・完了条件は不明 (TASK-676)。
 - v0.7.3 相当の release 時期・条件は不明 (TASK-677)。
 
@@ -56,7 +56,7 @@
 | 次 phase (v0.8.0 含む) の定義・完了条件 | 不明 | TASK-676 |
 | unreleased (v0.7.3 相当) の release 方針 | 不明 | TASK-677 |
 | practice / chat の production 公開条件 | 不明 | TASK-678 |
-| conditions.toml corpus の test-structure 適合 | 進行中 (移行 PR は多数 merge 済み) | TASK-489 |
+| conditions.toml corpus の test-structure 適合 | todo (移行 PR は多数 merge 済みだが tm は未完了のまま) | TASK-489 |
 | CI の失敗伝播・build 型エラー解消 | 一部 merge 済み (#300・#302・#304・#305)、残りは進行中・未着手 | TASK-650・651・652・653 |
 | スラッシュコマンドの整合 (数値・日付範囲、docs 実態合わせ) | 進行中・未着手 | TASK-656・658・663・666 |
 | docs 索引と実ツリーの全面突合 | 未着手 | TASK-665・669 |
