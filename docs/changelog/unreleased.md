@@ -31,7 +31,7 @@
 
 ## Repository Management
 
-（変更内容をここに記載）
+- **docs**: docs/plan/README.md を新設し、開発の phase 一覧・現 phase・完了条件・次 phase への残件 (tm ID 付き) を記録（TASK-676・677・678 を起票）
 
 ## Internal Improvements
 

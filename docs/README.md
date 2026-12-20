@@ -11,6 +11,7 @@
   - `investigations/` - 調査・検証結果
 - **[api/](./api/)** - API仕様
 - **[changelog/](./changelog/)** - 変更履歴（リリースノート含む）
+- **[plan/](./plan/)** - 開発計画（phase 一覧・現 phase・完了条件・次 phase への残件）
 - **[design/](./design/)** - 設計ドキュメント
   - `archive/` - 過去バージョンの設計資料
   - `loader-early-loading-tech.md` - ロード画面の最初の描画前表示（loader.js document_start 先行読み込み）技術設計
@@ -21,6 +22,7 @@
 ## クイックリンク
 
 - [ロードマップ](./dev/roadmap.md)
+- [開発計画 (phase 一覧)](./plan/README.md)
 - [使い方ガイド](./usage/README.md)
 - [開発者ガイド](./dev/README.md)
 - [API仕様](./api/README.md)
