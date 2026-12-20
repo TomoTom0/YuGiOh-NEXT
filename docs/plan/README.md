@@ -8,10 +8,10 @@
 
 ## 1. 現 phase
 
-**v0.7.x の保守段階。v0.7.2 (2026-09-17) が最新 release で、以降の変更は unreleased に溜まっている。次 phase の v0.8.0 は roadmap 上「計画中」のまま、着手の記録がない。** (2026-12-20 時点)
+**v0.7.x の保守段階。v0.7.2 (2026-09-17) が最新 release で、以降の変更は unreleased に溜まっている。次 phase の v0.8.0 は設計待ち。単位1 (履歴の記録) は実装後に revert されており、定義は草案・オーナー確認待ち。** (2026-12-20 時点)
 
 - 根拠: `docs/changelog/README.md` の最新版が v0.7.2。`docs/changelog/unreleased.md` に TASK-494・495・504〜508・543・648・649 等の修正・内部改善が未 release で残る。dev の直近は conditions 移行 (TASK-489 の一部)・CI 整備 (TASK-650・651・654)・スラッシュコマンド (TASK-656) など保守・基盤整備。
-- v0.8.0 (デッキレシピ差分履歴管理) の着手・時期・完了条件は不明 (TASK-676)。
+- v0.8.0 (デッキレシピ差分履歴管理) は設計待ち。履歴の記録 (単位1) は PR #179 で実装・merge されたが、設計の確認を経ないままだったため PR #180 で revert された。定義 (目的・単位・要件・完了条件) は草案 [`design/deck-recipe-history.md`](../design/deck-recipe-history.md) にあり、オーナーの決定事項が残る (TASK-676)。時期は未定。
 - v0.7.3 相当の release 時期・条件は不明 (TASK-677)。
 
 ## 2. phase 一覧
@@ -23,13 +23,13 @@
 | v0.5.x | トースト通知、Promise タイムアウト、API レート制限キュー ほか | release 済み (v0.5.0〜v0.5.10、2025-12-02〜12-16) | changelog v0.5.0〜 |
 | v0.6.x | Import/Export ダイアログ統合、サムネイルキャッシュ最適化、リミットレギュレーション (v0.6.12) | release 済み (v0.6.0〜v0.6.12、2025-12-18〜2026-08-28) | changelog v0.6.0〜v0.6.12 |
 | v0.7.x | GENESYS を本番有効化 (v0.7.0)、Import/Export 刷新 (v0.7.1)、regulation 切替 (v0.7.2) | v0.7.2 まで release 済み。以降は unreleased | changelog v0.7.0〜v0.7.2、unreleased |
-| v0.8.0 | デッキレシピ差分履歴管理 (履歴管理・差分表示) | 計画中。着手の記録なし | roadmap、changelog README のロードマップ |
+| v0.8.0 | デッキレシピ差分履歴管理 (履歴管理・差分表示) | 設計待ち。単位1 (履歴の記録) は #179 で実装後に #180 で revert。定義は草案・オーナー確認待ち | roadmap、PR #179・#180、`design/deck-recipe-history.md` |
 | 一人回し (practice) | 独自デッキ管理画面・一人で仮回し・2 デッキ同時 | 開発ビルドのみ (`practice = "dev-only"`)。release 時期未定 | roadmap、`configs/features.toml`、changelog v0.6.12 の [開発中] 表記 |
 | 生成 AI 連携 (chat) | カードテキストのリンク化・シナジー強調 ほか | 本番無効 (`chat = false`)。公開準備中 | roadmap、`dev/feature/first-llm.md`、changelog v0.6.12 |
 
 ## 3. 各 phase の完了条件
 
-プロジェクトに phase ごとの完了条件の定義はない。release 済みの phase は changelog への記載を完了の記録とみなす。計画中の phase の条件は不明。
+プロジェクトに phase ごとの完了条件の定義はない。release 済みの phase は changelog への記載を完了の記録とみなす。計画中の phase の条件は未確定 (v0.8.0 は草案あり、一人回しと生成 AI 連携は不明)。
 
 ### release 済み (v0.3.x〜v0.7.x)
 
@@ -38,7 +38,8 @@
 
 ### v0.8.0 (デッキレシピ差分履歴管理)
 
-- 完了条件: 不明。roadmap は項目名 2 行 (履歴管理・差分表示) のみで、要件・設計文書がない (TASK-676)。
+- 完了条件: 草案あり・未確定。[`design/deck-recipe-history.md`](../design/deck-recipe-history.md) に単位構成 (記録・差分表示・復元)・要件・完了条件の草案を記載。v0.8.0 に含める単位、記録の契機、保存先、復元の意味などの決定事項がオーナーに残る (TASK-676)。
+- 実装の前提: 定義の確定。確定前には実装しない (#179 が #180 で revert された経緯)。
 
 ### 一人回し (practice)
 
@@ -53,7 +54,7 @@
 
 | 残件 | 状態 | ID・根拠 |
 |---|---|---|
-| 次 phase (v0.8.0 含む) の定義・完了条件 | 不明 | TASK-676 |
+| 次 phase (v0.8.0 含む) の定義・完了条件 | 草案あり。オーナー確認待ち | TASK-676、`design/deck-recipe-history.md` |
 | unreleased (v0.7.3 相当) の release 方針 | 不明 | TASK-677 |
 | practice / chat の production 公開条件 | 不明 | TASK-678 |
 | conditions.toml corpus の test-structure 適合 | todo (移行 PR は多数 merge 済みだが tm は未完了のまま) | TASK-489 |

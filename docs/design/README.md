@@ -25,3 +25,4 @@
 - [practice-slot-menu-redesign.md](./practice-slot-menu-redesign.md) - PracticeSlotMenuDialog リデザイン要件定義
 - [practice-slot-menu-redesign-tech.md](./practice-slot-menu-redesign-tech.md) - PracticeSlotMenuDialog リデザイン技術設計
 - [loader-early-loading-tech.md](./loader-early-loading-tech.md) - ロード画面の最初の描画前表示（loader.js 先行読み込み・TASK-510）技術設計
+- [deck-recipe-history.md](./deck-recipe-history.md) - デッキレシピ差分履歴管理 (v0.8.0) 要件定義 (草案・オーナー確認待ち、TASK-676)
