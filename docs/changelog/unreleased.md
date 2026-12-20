@@ -32,7 +32,7 @@
 ## Repository Management
 
 - **docs**: docs/plan/README.md を新設し、開発の phase 一覧・現 phase・完了条件・次 phase への残件 (tm ID 付き) を記録（TASK-676・677・678 を起票）
-- **docs**: v0.8.0 (デッキレシピ差分履歴管理) の要件定義を草案として新設 (docs/design/deck-recipe-history.md)。単位1 が PR #179 で実装後に PR #180 で revert された経緯を踏まえ、オーナーの決定事項を併記。roadmap と docs/plan/README.md の v0.8.0 の記載を草案に合わせて更新 (TASK-676)
+- **docs**: v0.8.0 (デッキレシピ差分履歴管理) の要件定義を新設 (docs/design/deck-recipe-history.md)。単位1 が PR #179 で実装後に PR #180 で revert された経緯を踏まえ、決定事項 D1〜D12 を併記し、2026-12-20 に草案の推奨で確定 (工学側。実装は仕様化と単位ごとの tm 起票の後)。roadmap と docs/plan/README.md の v0.8.0 の記載を同じ内容に更新 (TASK-676)
 
 ## Internal Improvements
 
