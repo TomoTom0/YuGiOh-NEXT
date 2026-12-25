@@ -4,6 +4,8 @@
 
 ## ディレクトリ構成
 
+- **[plan/](./plan/)** - プロジェクト定義・進行方針
+  - [`project.md`](./plan/project.md) - プロジェクトの目的・現在地・着手順・厳守ルールの正本
 - **[usage/](./usage/)** - ユーザー向けガイド
 - **[feature/](./feature/)** - 機能フラグレジストリ（TOML、`src/types/settings.ts`の全設定項目の状態管理）
 - **[dev/](./dev/)** - 開発者向けドキュメント
@@ -20,6 +22,7 @@
 
 ## クイックリンク
 
+- [プロジェクト定義・進行方針](./plan/project.md)
 - [ロードマップ](./dev/roadmap.md)
 - [使い方ガイド](./usage/README.md)
 - [開発者ガイド](./dev/README.md)

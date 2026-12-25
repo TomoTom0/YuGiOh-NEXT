@@ -1,5 +1,7 @@
 # CLAUDE.md - プロジェクトガイド
 
+> **プロジェクト定義・進行方針の正本**: プロジェクトの目的・優先順位・完了判定および AI 作業者の厳守ルールは [`docs/plan/project.md`](docs/plan/project.md) を参照すること。
+
 ## 📌 TL;DR（最重要事項）
 
 1. **タスク管理**: `tm` コマンドを使用（`tm list`, `tm update <ID> --status wip`, `tm finish <ID>`）
@@ -397,6 +399,7 @@ const label = CARD_TYPE_ID_TO_SHORTNAME[cardType]
 
 ### プロジェクト構成
 
+- **プロジェクト定義・進行方針**: `docs/plan/project.md` (プロジェクトの目的・優先順位・完了判定の正本)
 - **ドキュメント構成**: `docs/README.md` (ドキュメント構成、常時更新が必要なドキュメント一覧)
 - **テスト構成**: `tests/README.md` (テスト構成、テスト更新が必要なタイミング、命名規則)
 
