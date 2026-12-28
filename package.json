@@ -67,13 +67,13 @@
   },
   "dependencies": {
     "@mdi/js": "^7.4.47",
-    "axios": "^1.22.0",
+    "axios": "^1.23.0",
     "canvas": "^3.2.5",
     "linkedom": "^0.18.15",
     "pinia": "^4.1.1",
     "qrcode": "^1.5.4",
     "sass": "^1.109.0",
-    "ws": "^8.23.3"
+    "ws": "^8.23.4"
   },
   "pnpm": {
     "onlyBuiltDependencies": [
